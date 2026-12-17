@@ -1,0 +1,23 @@
+# Build outputs
+/build/
+/dist/
+/20.jar
+*.class
+
+# NetBeans / IntelliJ
+/nbproject/private/
+/.idea/
+*.iws
+Source Nro.iml
+
+# Runtime & Config chứa thông tin nhạy cảm
+Config.properties
+maintenanceConfig.txt
+*.log
+
+# Database dumps (kiểm tra trước khi track)
+/sql/
+
+# OS
+Thumbs.db
+.DS_Store
