@@ -88,11 +88,15 @@ public class Trade {
         }
     }
 
-    public void addItemTrade(Player pl, byte index, int quantity) {
+    private boolean traded;
+    private boolean p1Accepted;
+    private boolean p2Accepted;
+
+    public synchronized void addItemTrade(Player pl, byte index, int quantity) {
         if (pl.getSession().actived) {
             if (index == -1) { // Giao dịch vàng
-                if (quantity > MAX_GOLD_TRADE_PER_TIME || quantity < 0) {
-                    Service.gI().sendThongBao(pl, "Số vàng giao dịch không được vượt quá " + MAX_GOLD_TRADE_PER_TIME + " vàng.");
+                if (quantity > MAX_GOLD_TRADE_PER_TIME || quantity < 0 || quantity > pl.inventory.gold) {
+                    Service.gI().sendThongBao(pl, "Số vàng giao dịch không hợp lệ hoặc vượt quá số vàng hiện có (tối đa " + MAX_GOLD_TRADE_PER_TIME + " vàng).");
                     sendUpdateGoldTrade(pl); // Cập nhật lại số vàng hiển thị về 0 hoặc giá trị hợp lệ
                     return;
                 }
@@ -102,14 +106,18 @@ public class Trade {
                     goldTrade2 = quantity;
                 }
             } else { // Giao dịch vật phẩm
-                Item item = null;
-                if (pl.equals(this.player1)) {
-                    item = itemsBag1.get(index);
-                } else {
-                    item = itemsBag2.get(index);
+                List<Item> bag = pl.equals(this.player1) ? itemsBag1 : itemsBag2;
+                if (index < 0 || index >= bag.size()) {
+                    return;
+                }
+                Item item = bag.get(index);
+                if (item == null || !item.isNotNullItem()) {
+                    return;
                 }
                 if (item.template.id == 570) {
                     Service.gI().sendThongBao(pl, "Không thể giao dịch Rương Gỗ");
+                    removeItemTrade(pl, index);
+                    return;
                 }
                 if (quantity > item.quantity || quantity < 0) {
                     return;
@@ -343,18 +351,31 @@ public class Trade {
         }
     }
 
-    public void acceptTrade() {
+    public synchronized void acceptTrade() {
+        if (this.traded) {
+            return;
+        }
         this.accept++;
         if (this.accept == 2) {
+            this.traded = true;
             this.startTrade();
         }
     }
 
-    private void startTrade() {
+    private synchronized void startTrade() {
+        if (player1 == null || player2 == null) {
+            return;
+        }
         byte tradeStatus = SUCCESS;
-        if (player1.inventory.gold + goldTrade2 > Inventory.LIMIT_GOLD) {
+        if (goldTrade1 < 0 || goldTrade2 < 0
+                || player1.inventory.gold < goldTrade1
+                || player2.inventory.gold < goldTrade2) {
+            cancelTrade();
+            return;
+        }
+        if (player1.inventory.gold - goldTrade1 + goldTrade2 > Inventory.LIMIT_GOLD) {
             tradeStatus = FAIL_MAX_GOLD_PLAYER1;
-        } else if (player2.inventory.gold + goldTrade1 > Inventory.LIMIT_GOLD) {
+        } else if (player2.inventory.gold - goldTrade2 + goldTrade1 > Inventory.LIMIT_GOLD) {
             tradeStatus = FAIL_MAX_GOLD_PLAYER2;
         }
         if (tradeStatus != SUCCESS) {

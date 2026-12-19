@@ -1062,52 +1062,49 @@ public class ShopService {
         }
     }
 
-    public void sellItem(Player pl, int where, int index) {
+    public synchronized void sellItem(Player pl, int where, int index) {
         if (pl.idMark.getShopOpen() == null || pl.idMark.getTagNameShop() == null) {
             Service.gI().sendThongBao(pl, "Không thể thực hiện");
             return;
         }
-        if (index < 0) {
+        List<Item> list = where == 0 ? pl.inventory.itemsBody : pl.inventory.itemsBag;
+        if (index < 0 || index >= list.size()) {
             Service.gI().sendThongBao(pl, "Không thể thực hiện");
             return;
         }
-        Item item = null;
-        if (where == 0) {
-            item = pl.inventory.itemsBody.get(index);
-        } else {
-            item = pl.inventory.itemsBag.get(index);
-        }
-        if (item != null) {
+        Item item = list.get(index);
+        if (item != null && item.isNotNullItem()) {
             if (item.template.id == 570) {
                 Service.gI().sendThongBao(pl, "Bạn không thể bán vật phẩm này");
                 return;
             }
-            if (InventoryService.gI().getParam(pl, 93, item.template.id) > 0) {
-                Service.gI().sendThongBao(pl, "Bạn không thể bán vật phẩm có hạn sử dụng");
-                return;
+            for (Item.ItemOption op : item.itemOptions) {
+                if (op.optionTemplate.id == 93 && op.param > 0) {
+                    Service.gI().sendThongBao(pl, "Bạn không thể bán vật phẩm có hạn sử dụng");
+                    return;
+                }
             }
             int quantity = item.quantity;
-            int cost = item.template.gold;
+            if (quantity <= 0) {
+                Service.gI().sendThongBao(pl, "Không thể thực hiện");
+                return;
+            }
+            long cost = item.template.gold;
             if (item.template.id == 457) {
                 quantity = 1;
             } else {
                 cost /= 4;
             }
-            if (cost == 0) {
+            if (cost <= 0) {
                 cost = 1;
             }
             cost *= quantity;
 
-            if (pl.inventory.gold + cost > Inventory.LIMIT_GOLD) {
+            if (cost < 0 || pl.inventory.gold + cost > Inventory.LIMIT_GOLD) {
                 Service.gI().sendThongBao(pl, "Vàng sau khi bán vượt quá giới hạn");
                 return;
             }
-            pl.inventory.gold += cost;
-            Service.gI().sendMoney(pl);
-            Service.gI().sendThongBao(pl, "Đã bán " + item.template.name
-                    + " thu được " + Util.numberToMoney(cost) + " vàng");
-
-            //Add vật phẩm đã bán
+            //Add vật phẩm đã bán (trừ item trước khi cộng vàng)
             if (item.template.id != 457) {
                 BuyBackService.gI().addItem(pl, item);
             }
@@ -1119,6 +1116,10 @@ public class ShopService {
                 InventoryService.gI().subQuantityItemsBag(pl, item, quantity);
                 InventoryService.gI().sendItemBags(pl);
             }
+            pl.inventory.gold += cost;
+            Service.gI().sendMoney(pl);
+            Service.gI().sendThongBao(pl, "Đã bán " + item.template.name
+                    + " thu được " + Util.numberToMoney(cost) + " vàng");
             if ("BUNMA".equals(pl.idMark.getTagNameShop())
                     || "DENDE".equals(pl.idMark.getTagNameShop())
                     || "APPULE".equals(pl.idMark.getTagNameShop())) {
