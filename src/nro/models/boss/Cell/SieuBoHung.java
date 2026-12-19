@@ -131,9 +131,6 @@ public class SieuBoHung extends Boss {
             ItemMap optionalItemMap = new ItemMap(this.zone, dropOptional, Util.nextInt(1, 3), x, y, plKill.id);
             Item optionalItem = ItemService.gI().createNewItem((short) dropOptional);
             Service.gI().dropItemMap(zone, optionalItemMap);
-            int diem = 5;
-            plKill.event.addEventPoint(diem);
-            Service.gI().sendThongBao(plKill, "+5 Point");
         }
 
         TaskService.gI().checkDoneTaskKillBoss(plKill, this);
@@ -148,7 +145,7 @@ public class SieuBoHung extends Boss {
     }
 
     @Override
-    public synchronized int injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
+    public synchronized long injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
         if (prepareBom) {
             return 0;
         }
@@ -180,7 +177,7 @@ public class SieuBoHung extends Boss {
                 return 0;
             }
 
-            return (int) damage;
+            return damage;
         }
         return 0;
     }

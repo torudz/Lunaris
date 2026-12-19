@@ -57,7 +57,7 @@ public class NPoint {
 
     private Intrinsic intrinsic;
     private int percentDameIntrinsic;
-    public int dameAfter;
+    public long dameAfter;
 
     /*-----------------------Chỉ số cơ bản------------------------------------*/
     public byte numAttack;
@@ -67,10 +67,10 @@ public class NPoint {
     public long power;
     public long tiemNang;
 
-    public int hp, hpMax, hpg;
-    public int mp, mpMax, mpg;
-    public int dame, dameg;
-    public int def, defg;
+    public long hp, hpMax, hpg;
+    public long mp, mpMax, mpg;
+    public long dame, dameg;
+    public long def, defg;
     public int crit, critg, critdragon;
     public byte speed = 8;
 
@@ -81,7 +81,8 @@ public class NPoint {
     /**
      * Chỉ số cộng thêm
      */
-    public int hpAdd, mpAdd, dameAdd, defAdd, critAdd, hpHoiAdd, mpHoiAdd;
+    public long hpAdd, mpAdd, dameAdd, defAdd, hpHoiAdd, mpHoiAdd;
+    public int critAdd;
 
     /**
      * //+#% sức đánh chí mạng
@@ -107,7 +108,7 @@ public class NPoint {
     /**
      * Lượng hp, mp hồi mỗi 30s, mp hồi cho người khác
      */
-    public int hpHoi, mpHoi, mpHoiCute;
+    public long hpHoi, mpHoi, mpHoiCute;
 
     /**
      * Tỉ lệ hp, mp hồi cộng thêm
@@ -913,11 +914,11 @@ public class NPoint {
             }
         }
 
-        if (hpMax > 2_147_483_647) {
-            hpMax = 2_147_483_647;
+        if (hpMax < 0) {
+            hpMax = 0;
         }
 
-        this.hpMax = (int) hpMax;
+        this.hpMax = hpMax;
     }
 
     private void setHp() {
@@ -1018,37 +1019,36 @@ public class NPoint {
             }
         }
 
-        if (mpMax
-                > 2_147_483_647) {
-            mpMax = 2_147_483_647;
+        if (mpMax < 0) {
+            mpMax = 0;
         }
 
-        this.mpMax = (int) mpMax;
+        this.mpMax = mpMax;
     }
 
     private void setMp() {
         this.mp = Math.min(this.mp, this.mpMax);
     }
 
-    public int getHP() {
+    public long getHP() {
         return Math.min(this.hp, this.hpMax);
     }
 
     public void setHP(long hp) {
         if (hp > 0) {
-            this.hp = (int) (hp <= this.hpMax ? hp : this.hpMax);
+            this.hp = hp <= this.hpMax ? hp : this.hpMax;
         } else {
             player.setDie();
         }
     }
 
-    public int getMP() {
+    public long getMP() {
         return Math.min(this.mp, this.mpMax);
     }
 
     public void setMP(long mp) {
         if (mp > 0) {
-            this.mp = (int) (mp <= this.mpMax ? mp : this.mpMax);
+            this.mp = mp <= this.mpMax ? mp : this.mpMax;
         } else {
             this.mp = 0;
         }
@@ -1198,16 +1198,16 @@ public class NPoint {
             dame /= 2;
         }
 
-        if (dame > 2_147_483_647) {
-            dame = 2_147_483_647;
+        if (dame < 0) {
+            dame = 0;
         }
 
-        this.dame = (int) dame;
+        this.dame = dame;
     }
 
     public void setDame(long dame) {
         if (dame > 0) {
-            this.dame = (int) (dame <= this.dame ? dame : this.dame);
+            this.dame = dame <= this.dame ? dame : this.dame;
         } else {
             this.dame = 0;
         }
@@ -1298,11 +1298,11 @@ public class NPoint {
 
     public void addHp(long hp) {
         if (hp > 0) {
-            long potentialHp = (long) this.hp + hp;
-            if (potentialHp > this.hpMax) {
+            long potentialHp = this.hp + hp;
+            if (potentialHp < 0 || potentialHp > this.hpMax) {
                 this.hp = this.hpMax;
             } else {
-                this.hp = (int) Math.min(potentialHp, 2_147_483_647);
+                this.hp = potentialHp;
             }
         }
     }
@@ -1315,7 +1315,7 @@ public class NPoint {
         } else if (potentialMp < 0) {
             this.mp = 0;
         } else {
-            this.mp = (int) potentialMp;
+            this.mp = potentialMp;
         }
     }
 
@@ -1323,7 +1323,7 @@ public class NPoint {
         if (hp < 0) {
             this.hp = 0;
         } else {
-            this.hp = (int) Math.min(hp, 2_147_483_647);
+            this.hp = hp;
         }
     }
 
@@ -1331,7 +1331,7 @@ public class NPoint {
         if (mp < 0) {
             this.mp = 0;
         } else {
-            this.mp = (int) Math.min(mp, 2_147_483_647);
+            this.mp = mp;
         }
     }
 
@@ -1347,7 +1347,7 @@ public class NPoint {
         }
     }
 
-    public int getDameAttack(boolean isAttackMob) {
+    public long getDameAttack(boolean isAttackMob) {
         setIsCrit();
         long dameAttack = this.dame;
         intrinsic = this.player.playerIntrinsic.intrinsic;
@@ -1433,14 +1433,17 @@ public class NPoint {
             case Skill.DICH_CHUYEN_TUC_THOI:
                 isCrit = true;
                 isCritTele = true;
-                dameAttack = Util.nextInt((int) (int) Math.min(2_147_483_647L, (dameAttack - (dameAttack / 100 * 5))),
-                        (int) (int) Math.min(2_147_483_647L, (dameAttack + (dameAttack / 100 * 5))));
+                long deltaTele = dameAttack / 100L * 5L;
+                dameAttack = dameAttack + (Util.nextInt(-5, 5) * dameAttack / 100L);
+                if (dameAttack < 1) {
+                    dameAttack = Math.max(1L, deltaTele);
+                }
                 break;
             case Skill.MAKANKOSAPPO:
                 percentDameSkill = skillSelect.damage;
-                int dameSkill = (int) Math.min(2_147_483_647L, (long) this.mpMax * percentDameSkill / 100);
+                long dameSkill = this.mpMax * percentDameSkill / 100L;
                 if (this.player.setClothes.picolo == 5) {
-                    dameSkill *= 3 / 2;
+                    dameSkill = dameSkill * 3L / 2L;
                 }
                 return dameSkill;
             case Skill.QUA_CAU_KENH_KHI:
@@ -1466,19 +1469,19 @@ public class NPoint {
                     dameqckk *= 2;
                 }
 
-                dameqckk = dameqckk + (Util.nextInt(-5, 5) * dameqckk / 100);
-                if (dameqckk > 2_147_483_647) {
-                    dameqckk = 2_147_483_647;
+                dameqckk = dameqckk + (Util.nextInt(-5, 5) * dameqckk / 100L);
+                if (dameqckk < 0) {
+                    dameqckk = 0;
                 }
-                return (int) dameqckk;
+                return dameqckk;
             case Skill.DE_TRUNG:
                 if (player.setClothes.pikkoroDaimao == 5) {
                     dameAttack *= 4;
                 }
-                if (dameAttack > 2_147_483_647) {
-                    dameAttack = 2_147_483_647;
+                if (dameAttack < 0) {
+                    dameAttack = 0;
                 }
-                return (int) dameAttack;
+                return dameAttack;
         }
 
         if (intrinsic.id == 18 && this.player.effectSkill.isMonkey) {
@@ -1515,14 +1518,12 @@ public class NPoint {
 
         dameAttack += ((long) dameAttack * percentXDame / 100);
 
-        long tempDameAttack = (long) (dameAttack / 100L * 5L);
-        if (tempDameAttack
-                <= 0) {
+        long tempDameAttack = dameAttack / 100L * 5L;
+        if (tempDameAttack <= 0) {
             tempDameAttack = 1;
         }
-        dameAttack += (long) (Util.getOne(
-                -1, 1) * Util.nextInt((int) tempDameAttack
-                ) + 1);
+        long variance = Math.min(tempDameAttack, Integer.MAX_VALUE);
+        dameAttack += (long) Util.getOne(-1, 1) * Util.nextInt((int) variance) + 1L;
 
         if (player.effectSkin != null && player.effectSkin.isXChuong && (player.playerSkill.skillSelect.template.id == Skill.KAMEJOKO || player.playerSkill.skillSelect.template.id == Skill.ANTOMIC || player.playerSkill.skillSelect.template.id == Skill.MASENKO)) {
             dameAttack *= xChuong;
@@ -1531,11 +1532,10 @@ public class NPoint {
             player.effectSkin.lastTimeXChuong = System.currentTimeMillis();
         }
 
-        if (dameAttack
-                > 2_147_483_647) {
-            dameAttack = 2_147_483_647;
+        if (dameAttack < 0) {
+            dameAttack = 0;
         }
-        return (int) dameAttack;
+        return dameAttack;
     }
 
     public int getCurrPercentHP() {
@@ -1566,10 +1566,6 @@ public class NPoint {
         this.mp -= sub;
         if (this.mp <= 0) {
             this.mp = 0;
-        }
-
-        if (this.mp > 2_147_483_647) {
-            this.mp = 2_147_483_647;
         }
     }
 
@@ -1684,13 +1680,13 @@ public class NPoint {
         return this.tlHutMp;
     }
 
-    public int subDameInjureWithDeff(long dame) {
+    public long subDameInjureWithDeff(long dame) {
         long def = this.def;
         dame -= def;
         if (dame < 0) {
             dame = 1;
         }
-        return (int) dame;
+        return dame;
     }
 
     /*------------------------------------------------------------------------*/
@@ -1752,7 +1748,7 @@ public class NPoint {
         }
     }
 
-    public int getHpMpLimit() {
+    public long getHpMpLimit() {
         switch (limitPower) {
             case 0:
                 return 220000;
@@ -1779,7 +1775,7 @@ public class NPoint {
         }
     }
 
-    public int getDameLimit() {
+    public long getDameLimit() {
         switch (limitPower) {
             case 0:
                 return 11000;
@@ -1983,14 +1979,14 @@ public class NPoint {
                 int tiLeHoiPhuc = SkillUtil.getPercentCharge(player.playerSkill.skillSelect.point);
                 if (player.effectSkill.isCharging && !player.isDie() && !player.effectSkill.isHaveEffectSkill()
                         && (hp < hpMax || mp < mpMax)) {
-                    long hpRecovered = hpMax / 100 * tiLeHoiPhuc;
-                    long mpRecovered = mpMax / 100 * tiLeHoiPhuc;
+                    long hpRecovered = hpMax / 100L * tiLeHoiPhuc;
+                    long mpRecovered = mpMax / 100L * tiLeHoiPhuc;
 
-                    if (hp + hpRecovered > 2_147_483_647) {
-                        hpRecovered = 2_147_483_647 - hp;
+                    if (hpRecovered < 0 || hpRecovered > hpMax - hp) {
+                        hpRecovered = Math.max(0L, hpMax - hp);
                     }
-                    if (mp + mpRecovered > 2_147_483_647) {
-                        mpRecovered = 2_147_483_647 - mp;
+                    if (mpRecovered < 0 || mpRecovered > mpMax - mp) {
+                        mpRecovered = Math.max(0L, mpMax - mp);
                     }
 
                     PlayerService.gI().hoiPhuc(player, hpRecovered, mpRecovered);

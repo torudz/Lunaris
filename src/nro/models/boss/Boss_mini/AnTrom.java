@@ -56,7 +56,7 @@ public class AnTrom extends Boss {
     }
 
     @Override
-    public int injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
+    public long injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
         if (!this.isDie()) {
             damage = 1;
             this.nPoint.subHP(damage);
@@ -66,7 +66,7 @@ public class AnTrom extends Boss {
             }
             this.playerSkill.skillSelect = this.playerSkill.skills.get(Util.nextInt(0, this.playerSkill.skills.size() - 1));
             SkillService.gI().useSkill(this, plAtt, null, -1, null);
-            return (int) damage;
+            return damage;
         } else {
             return 0;
         }
@@ -156,8 +156,6 @@ public class AnTrom extends Boss {
             Service.gI().dropItemMap(this.zone, item1594);
             
             BadgesTaskService.updateCountBagesTask(plKill, ConstTaskBadges.BI_MOC_SACH_TUI, 1);
-            plKill.event.addEventPoint(5);
-            Service.gI().sendThongBao(plKill, "+5 Point");
         }
     }
 

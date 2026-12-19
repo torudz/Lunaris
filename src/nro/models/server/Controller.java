@@ -81,6 +81,27 @@ public class Controller implements IMessageHandler {
             player = _session.player;
             byte cmd = _msg.command;
             switch (cmd) {
+                case -128:
+                    // Handshake Long Stats độc lập với version tiền tệ (>= 214)
+                    if (_session != null) {
+                        if (!_session.joinedGame) {
+                            if (_msg.reader().available() < 1) {
+                                break;
+                            }
+                            byte statsMode = _msg.reader().readByte();
+                            if (statsMode == 0 || statsMode == 1) {
+                                _session.isLongStats = (statsMode == 1);
+                            }
+                        }
+                        Message ack = new Message(-128);
+                        try {
+                            ack.writer().writeByte(_session.isLongStats ? 1 : 0);
+                            _session.sendMessage(ack);
+                        } finally {
+                            ack.cleanup();
+                        }
+                    }
+                    break;
                 case -100:
                     if (player == null) {
                         return;

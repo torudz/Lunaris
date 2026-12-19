@@ -588,67 +588,85 @@ public class Service {
     }
 
     public void Send_Info_NV(Player pl) {
-        Message msg;
+        if (pl == null || pl.zone == null) {
+            return;
+        }
         try {
-            msg = Service.gI().messageSubCommand((byte) 14);//Cập nhật máu
-            msg.writer().writeInt((int) pl.id);
-            msg.writer().writeInt(pl.nPoint.hp);
-            msg.writer().writeByte(0);//Hiệu ứng Ăn Đậu
-            msg.writer().writeInt(pl.nPoint.hpMax);
-            sendMessAnotherNotMeInMap(pl, msg);
-            msg.cleanup();
+            for (Player plReceive : pl.zone.getPlayers()) {
+                if (plReceive != null && !plReceive.equals(pl) && plReceive.getSession() != null) {
+                    Message msg = Service.gI().messageSubCommand((byte) 14);//Cập nhật máu
+                    msg.writer().writeInt((int) pl.id);
+                    writeStat(msg, plReceive, pl.nPoint.hp);
+                    msg.writer().writeByte(0);//Hiệu ứng Ăn Đậu
+                    writeStat(msg, plReceive, pl.nPoint.hpMax);
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
-
         }
     }
 
     public void Send_Info_NV_do_Injure(Player pl) {
-        Message msg;
+        if (pl == null || pl.zone == null) {
+            return;
+        }
         try {
-            msg = Service.gI().messageSubCommand((byte) 14);//Cập nhật máu
-            msg.writer().writeInt((int) pl.id);
-            msg.writer().writeInt(pl.nPoint.hp);
-            msg.writer().writeByte(2);
-            msg.writer().writeInt(pl.nPoint.hpMax);
-            sendMessAnotherNotMeInMap(pl, msg);
-            msg.cleanup();
+            for (Player plReceive : pl.zone.getPlayers()) {
+                if (plReceive != null && !plReceive.equals(pl) && plReceive.getSession() != null) {
+                    Message msg = Service.gI().messageSubCommand((byte) 14);//Cập nhật máu
+                    msg.writer().writeInt((int) pl.id);
+                    writeStat(msg, plReceive, pl.nPoint.hp);
+                    msg.writer().writeByte(2);
+                    writeStat(msg, plReceive, pl.nPoint.hpMax);
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
-
         }
     }
 
     public void sendInfoPlayerEatPea(Player pl) {
-        Message msg;
+        if (pl == null || pl.zone == null) {
+            return;
+        }
         try {
-            msg = Service.gI().messageSubCommand((byte) 14);
-            msg.writer().writeInt((int) pl.id);
-            msg.writer().writeInt(pl.nPoint.hp);
-            msg.writer().writeByte(1);
-            msg.writer().writeInt(pl.nPoint.hpMax);
-            sendMessAnotherNotMeInMap(pl, msg);
-            msg.cleanup();
+            for (Player plReceive : pl.zone.getPlayers()) {
+                if (plReceive != null && !plReceive.equals(pl) && plReceive.getSession() != null) {
+                    Message msg = Service.gI().messageSubCommand((byte) 14);
+                    msg.writer().writeInt((int) pl.id);
+                    writeStat(msg, plReceive, pl.nPoint.hp);
+                    msg.writer().writeByte(1);
+                    writeStat(msg, plReceive, pl.nPoint.hpMax);
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
-
         }
     }
 
     public void reload_HP_NV(Player pl) {
-        Message msg = null;
+        if (pl == null || pl.zone == null) {
+            return;
+        }
         try {
-            msg = messageSubCommand((byte) 9);
-            msg.writer().writeInt((int) pl.id);
-            msg.writer().writeInt(pl.nPoint.hp);
-            msg.writer().writeInt(pl.nPoint.hpMax);
-            sendMessAnotherNotMeInMap(pl, msg);
+            for (Player plReceive : pl.zone.getPlayers()) {
+                if (plReceive != null && !plReceive.equals(pl) && plReceive.getSession() != null) {
+                    Message msg = messageSubCommand((byte) 9);
+                    msg.writer().writeInt((int) pl.id);
+                    writeStat(msg, plReceive, pl.nPoint.hp);
+                    writeStat(msg, plReceive, pl.nPoint.hpMax);
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            if (msg != null) {
-                msg.cleanup();
-            }
         }
     }
 
@@ -773,23 +791,27 @@ public class Service {
             Message msg;
             try {
                 msg = new Message(-42);
-                msg.writer().writeInt(player.nPoint.hpg);
-                msg.writer().writeInt(player.nPoint.mpg);
-                msg.writer().writeInt(player.nPoint.dameg);
-                msg.writer().writeInt(player.nPoint.hpMax);
-                msg.writer().writeInt(player.nPoint.mpMax);
-                msg.writer().writeInt(player.nPoint.hp);
-                msg.writer().writeInt(player.nPoint.mp);
+                writeStat(msg, player, player.nPoint.hpg);
+                writeStat(msg, player, player.nPoint.mpg);
+                writeStat(msg, player, player.nPoint.dameg);
+                writeStat(msg, player, player.nPoint.hpMax);
+                writeStat(msg, player, player.nPoint.mpMax);
+                writeStat(msg, player, player.nPoint.hp);
+                writeStat(msg, player, player.nPoint.mp);
                 msg.writer().writeByte(player.nPoint.speed);
                 msg.writer().writeByte(20);
                 msg.writer().writeByte(20);
                 msg.writer().writeByte(1);
-                msg.writer().writeInt(player.nPoint.dame);
-                msg.writer().writeInt(player.nPoint.def);
+                writeStat(msg, player, player.nPoint.dame);
+                writeStat(msg, player, player.nPoint.def);
                 msg.writer().writeByte(player.nPoint.crit);
                 msg.writer().writeLong(player.nPoint.tiemNang);
                 msg.writer().writeShort(100);
-                msg.writer().writeShort(player.nPoint.defg);
+                if (player.getSession() != null && player.getSession().isLongStats) {
+                    msg.writer().writeLong(player.nPoint.defg);
+                } else {
+                    msg.writer().writeShort((short) Math.min(player.nPoint.defg, Short.MAX_VALUE));
+                }
                 msg.writer().writeByte(player.nPoint.critg);
                 player.sendMessage(msg);
                 msg.cleanup();
@@ -1099,7 +1121,7 @@ public class Service {
         return 19;
     }
 
-    public void hsChar(Player pl, int hp, int mp) {
+    public void hsChar(Player pl, long hp, long mp) {
         Message msg;
         try {
             if (pl.isPl() && pl.effectSkill != null && pl.effectSkill.isBodyChangeTechnique) {
@@ -1115,14 +1137,20 @@ public class Service {
                 PlayerService.gI().sendInfoHpMpMoney(pl);
             }
 
-            msg = messageSubCommand((byte) 15);
-            msg.writer().writeInt((int) pl.id);
-            msg.writer().writeInt(hp);
-            msg.writer().writeInt(mp);
-            msg.writer().writeShort(pl.location.x);
-            msg.writer().writeShort(pl.location.y);
-            sendMessAllPlayerInMap(pl, msg);
-            msg.cleanup();
+            if (pl.zone != null) {
+                for (Player plReceive : pl.zone.getPlayers()) {
+                    if (plReceive != null && plReceive.getSession() != null) {
+                        msg = messageSubCommand((byte) 15);
+                        msg.writer().writeInt((int) pl.id);
+                        writeStat(msg, plReceive, hp);
+                        writeStat(msg, plReceive, mp);
+                        msg.writer().writeShort(pl.location.x);
+                        msg.writer().writeShort(pl.location.y);
+                        plReceive.sendMessage(msg);
+                        msg.cleanup();
+                    }
+                }
+            }
 
             Send_Info_NV(pl);
             PlayerService.gI().sendInfoHpMp(pl);
@@ -1595,11 +1623,11 @@ public class Service {
                     }
                 }
 
-                msg.writer().writeInt(pl.pet.nPoint.hp); //hp
-                msg.writer().writeInt(pl.pet.nPoint.hpMax); //hpfull
-                msg.writer().writeInt(pl.pet.nPoint.mp); //mp
-                msg.writer().writeInt(pl.pet.nPoint.mpMax); //mpfull
-                msg.writer().writeInt(pl.pet.nPoint.dame); //damefull
+                writeStat(msg, pl, pl.pet.nPoint.hp); //hp
+                writeStat(msg, pl, pl.pet.nPoint.hpMax); //hpfull
+                writeStat(msg, pl, pl.pet.nPoint.mp); //mp
+                writeStat(msg, pl, pl.pet.nPoint.mpMax); //mpfull
+                writeStat(msg, pl, pl.pet.nPoint.dame); //damefull
                 msg.writer().writeUTF(pl.pet.name); //name
                 msg.writer().writeUTF(getCurrStrLevel(pl.pet)); //curr level
                 msg.writer().writeLong(pl.pet.nPoint.power); //power
@@ -1608,7 +1636,11 @@ public class Service {
                 msg.writer().writeShort(pl.pet.nPoint.stamina); //stamina
                 msg.writer().writeShort(pl.pet.nPoint.maxStamina); //stamina full
                 msg.writer().writeByte(pl.pet.nPoint.crit); //crit
-                msg.writer().writeShort(pl.pet.nPoint.def); //def
+                if (pl.getSession() != null && pl.getSession().isLongStats) {
+                    msg.writer().writeLong(pl.pet.nPoint.def); //def
+                } else {
+                    msg.writer().writeShort((short) Math.min(pl.pet.nPoint.def, Short.MAX_VALUE)); //def
+                }
                 int sizeSkill = pl.pet.playerSkill.skills.size();
                 msg.writer().writeByte(5); //count pet skill
                 for (int i = 0; i < sizeSkill; i++) {
@@ -2277,23 +2309,26 @@ public class Service {
         }
     }
 
-    public void sendBigBoss(Zone zone, int action, int size, int id, int dame) {
-        Message msg = null;
+    public void sendBigBoss(Zone zone, int action, int size, int id, long dame) {
+        if (zone == null) {
+            return;
+        }
         try {
-            msg = new Message(102);
-            msg.writer().writeByte(action);
-            if (action != 6 && action != 7) {
-                msg.writer().writeByte(size); // SIZE PLAYER ATTACK
-                msg.writer().writeInt(id); // PLAYER ID
-                msg.writer().writeInt(dame); // DAME
+            for (Player plReceive : zone.getPlayers()) {
+                if (plReceive != null && plReceive.getSession() != null) {
+                    Message msg = new Message(102);
+                    msg.writer().writeByte(action);
+                    if (action != 6 && action != 7) {
+                        msg.writer().writeByte(size); // SIZE PLAYER ATTACK
+                        msg.writer().writeInt(id); // PLAYER ID
+                        writeStat(msg, plReceive, dame); // DAME
+                    }
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
             }
-            sendMessAllPlayerInMap(zone, msg);
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            if (msg != null) {
-                msg.cleanup();
-            }
         }
     }
 
@@ -2429,19 +2464,28 @@ public class Service {
             if (Util.isTrue(1, 10)) {
                 skill = 2;
             }
-            msg = new Message(51);
-            msg.writer().writeInt((int) player.id); // charid
-            msg.writer().writeByte(skill); // skill id 0 1 2 3
-            msg.writer().writeShort(player.location.x); // x
-            msg.writer().writeShort(player.location.y); // y
-            msg.writer().writeByte(player.zone.getNotBosses().size()); // số player
-            for (Player plM : player.zone.getNotBosses()) {
-                msg.writer().writeInt((int) plM.id);
-                int damage = plM.injured(player, player.nPoint.dame + plM.nPoint.hp / 10, true, false);
-                msg.writer().writeInt(damage);
+            List<Player> targets = player.zone.getNotBosses();
+            long[] damages = new long[targets.size()];
+            for (int i = 0; i < targets.size(); i++) {
+                Player plM = targets.get(i);
+                damages[i] = plM.injured(player, player.nPoint.dame + plM.nPoint.hp / 10, true, false);
             }
-            sendMessAllPlayerInMap(player, msg);
-            msg.cleanup();
+            for (Player plReceive : player.zone.getPlayers()) {
+                if (plReceive != null && plReceive.getSession() != null) {
+                    Message outMsg = new Message(51);
+                    outMsg.writer().writeInt((int) player.id); // charid
+                    outMsg.writer().writeByte(skill); // skill id 0 1 2 3
+                    outMsg.writer().writeShort(player.location.x); // x
+                    outMsg.writer().writeShort(player.location.y); // y
+                    outMsg.writer().writeByte(targets.size()); // số player
+                    for (int i = 0; i < targets.size(); i++) {
+                        outMsg.writer().writeInt((int) targets.get(i).id);
+                        writeStat(outMsg, plReceive, damages[i]);
+                    }
+                    plReceive.sendMessage(outMsg);
+                    outMsg.cleanup();
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -2558,8 +2602,8 @@ public class Service {
             msg.writer().writeByte(pl.gender);
             msg.writer().writeShort(plHead);
             msg.writer().writeUTF(plName);
-            msg.writer().writeInt(pl.nPoint.hp);
-            msg.writer().writeInt(pl.nPoint.hpMax);
+            writeStat(msg, plR, pl.nPoint.hp);
+            writeStat(msg, plR, pl.nPoint.hpMax);
             msg.writer().writeShort(plBody);
             msg.writer().writeShort(plLeg);
             int flagbag = pl.getFlagBag();
@@ -2777,8 +2821,8 @@ public class Service {
 
             msg.writer().writeShort(bot.head);
             msg.writer().writeUTF(bot.name);
-            msg.writer().writeInt(bot.nPoint.hp);
-            msg.writer().writeInt(bot.nPoint.hpMax);
+            writeStat(msg, plReceive, bot.nPoint.hp);
+            writeStat(msg, plReceive, bot.nPoint.hpMax);
             msg.writer().writeShort(bot.body);
             msg.writer().writeShort(bot.leg);
 
@@ -2873,8 +2917,8 @@ public class Service {
             msg.writer().writeByte(player.gender);
             msg.writer().writeShort(player.getHead());
             msg.writer().writeUTF(player.name);
-            msg.writer().writeInt(player.nPoint.hp);
-            msg.writer().writeInt(player.nPoint.hpMax);
+            writeStat(msg, player, player.nPoint.hp);
+            writeStat(msg, player, player.nPoint.hpMax);
             msg.writer().writeShort(player.getBody());
             msg.writer().writeShort(player.getLeg());
             msg.writer().writeByte(player.getFlagBag());
@@ -2894,6 +2938,42 @@ public class Service {
         }
     }
 
+    /**
+     * Gửi thông báo sát thương và HP mục tiêu còn lại qua opcode -25 riêng cho người gây sát thương
+     * (hoặc chủ Pet nếu Pet là người gây sát thương) cho mọi đòn đánh có damage > 0.
+     * Chỉ gửi cho Client cũ (isLongStats == false), không cooldown.
+     */
+    public void sendLargeDamageNotify(Player plAtt, long damage, long targetHp) {
+        if (plAtt == null || damage <= 0) {
+            return;
+        }
+        Player receiver = plAtt.isPet ? ((Pet) plAtt).master : plAtt;
+        if (receiver == null || !receiver.isPl() || receiver.getSession() == null || receiver.getSession().isLongStats) {
+            return;
+        }
+        long remainingHp = Math.max(0L, targetHp);
+        sendThongBao(receiver, "Sát thương gây ra: " + Util.formatLargeDamage(damage)
+                + "\nHP mục tiêu còn lại: " + Util.formatLargeDamage(remainingHp));
+    }
+
+    /**
+     * Ghi chỉ số chiến đấu (HP, KI, Damage, Defense) theo khả năng của session người nhận.
+     * - Client mới (isLongStats = true): writeLong(value)
+     * - Client cũ (isLongStats = false): writeInt với giá trị clamp trong [Integer.MIN_VALUE, Integer.MAX_VALUE]
+     *   để tránh tràn số âm khi gửi qua giao thức int cũ.
+     */
+    public void writeStat(Message msg, MySession session, long value) throws IOException {
+        if (session != null && session.isLongStats) {
+            msg.writer().writeLong(value);
+        } else {
+            msg.writer().writeInt((int) Math.max(Integer.MIN_VALUE, Math.min(value, Integer.MAX_VALUE)));
+        }
+    }
+
+    public void writeStat(Message msg, Player receiver, long value) throws IOException {
+        writeStat(msg, receiver != null ? receiver.getSession() : null, value);
+    }
+
     public void loadMob(Player p, GauTuongCuop gauTuong) {
         try {
             Message msg = new Message(-13);
@@ -2904,8 +2984,8 @@ public class Service {
             msg.writer().writeByte(gauTuong.status);
             msg.writer().writeShort(gauTuong.location.x);
             msg.writer().writeShort(gauTuong.location.y);
-            msg.writer().writeInt(gauTuong.point.gethp());
-            msg.writer().writeInt(gauTuong.point.getHpFull());
+            writeStat(msg, p, gauTuong.point.gethp());
+            writeStat(msg, p, gauTuong.point.getHpFull());
             msg.writer().writeByte(0);
             msg.writer().writeInt(gauTuong.level);
             msg.writer().writeBoolean(true);

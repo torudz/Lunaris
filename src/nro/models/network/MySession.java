@@ -58,6 +58,10 @@ public class MySession extends Session {
     public double bdPlayer;
 
     public int version;
+    /**
+     * Độc lập với version tiền tệ (>= 214). Chỉ bật khi client mới gửi tín hiệu handshake Long Stats.
+     */
+    public boolean isLongStats = false;
     public int vnd;
     public int tongnap;
     public int vip;

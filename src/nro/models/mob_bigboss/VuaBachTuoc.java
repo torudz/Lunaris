@@ -25,8 +25,8 @@ public class VuaBachTuoc extends BigBoss {
         Player player = getPlayerCanAttack();
         if (!isDie() && !effectSkill.isHaveEffectSkill() && Util.canDoWithTime(lastBigBossAttackTime, 1000)) {
             if (player != null && player.location.x > 440 && player.location.x < 950) {
-                int dameMob = this.point.getDameAttack();
-                int dame = player.injured(null, dameMob, false, true);
+                long dameMob = this.point.getDameAttack();
+                long dame = player.injured(null, dameMob, false, true);
                 action = 3;
                 int dis = Util.getDistance(player, this);
                 if (dis <= 100) {
@@ -37,23 +37,25 @@ public class VuaBachTuoc extends BigBoss {
                     action = 5;
                     this.location.x = (short) player.location.x;
                 }
-                Message msg = null;
                 try {
-                    msg = new Message(102);
-                    msg.writer().writeByte(action);
-                    if (action == 3 || action == 4) {
-                        msg.writer().writeByte(1); // SIZE PLAYER ATTACK
-                        msg.writer().writeInt((int) player.id); // PLAYER ID
-                        msg.writer().writeInt(dame); // DAME
-                    } else {
-                        msg.writer().writeShort(this.location.x);
+                    if (this.zone != null) {
+                        for (Player plReceive : this.zone.getPlayers()) {
+                            if (plReceive != null && plReceive.getSession() != null) {
+                                Message msg = new Message(102);
+                                msg.writer().writeByte(action);
+                                if (action == 3 || action == 4) {
+                                    msg.writer().writeByte(1); // SIZE PLAYER ATTACK
+                                    msg.writer().writeInt((int) player.id); // PLAYER ID
+                                    Service.gI().writeStat(msg, plReceive, dame); // DAME
+                                } else {
+                                    msg.writer().writeShort(this.location.x);
+                                }
+                                plReceive.sendMessage(msg);
+                                msg.cleanup();
+                            }
+                        }
                     }
-                    Service.gI().sendMessAllPlayerInMap(zone, msg);
                 } catch (Exception e) {
-                } finally {
-                    if (msg != null) {
-                        msg.cleanup();
-                    }
                 }
             }
             lastBigBossAttackTime = System.currentTimeMillis();

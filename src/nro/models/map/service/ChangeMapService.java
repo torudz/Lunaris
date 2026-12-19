@@ -595,23 +595,31 @@ public class ChangeMapService {
                 msg.cleanup();
             }
 
-            if (player.mobMe != null) {
-                msg = new Message(-95);
-                msg.writer().writeByte(0);//type
-                msg.writer().writeInt((int) player.id);
-                msg.writer().writeShort(player.mobMe.tempId);
-                msg.writer().writeInt(player.mobMe.point.gethp());// hp mob
-                Service.gI().sendMessAnotherNotMeInMap(player, msg);
-                msg.cleanup();
+            if (player.mobMe != null && player.zone != null) {
+                for (Player plReceive : player.zone.getPlayers()) {
+                    if (plReceive != null && !plReceive.equals(player) && plReceive.getSession() != null) {
+                        Message mobMsg = new Message(-95);
+                        mobMsg.writer().writeByte(0);//type
+                        mobMsg.writer().writeInt((int) player.id);
+                        mobMsg.writer().writeShort(player.mobMe.tempId);
+                        Service.gI().writeStat(mobMsg, plReceive, player.mobMe.point.gethp());// hp mob
+                        plReceive.sendMessage(mobMsg);
+                        mobMsg.cleanup();
+                    }
+                }
             }
-            if (player.pet != null && player.pet.mobMe != null) {
-                msg = new Message(-95);
-                msg.writer().writeByte(0);//type
-                msg.writer().writeInt((int) player.pet.mobMe.id);
-                msg.writer().writeShort(player.pet.mobMe.tempId);
-                msg.writer().writeInt(player.pet.mobMe.point.gethp());// hp mob
-                Service.gI().sendMessAnotherNotMeInMap(player, msg);
-                msg.cleanup();
+            if (player.pet != null && player.pet.mobMe != null && player.zone != null) {
+                for (Player plReceive : player.zone.getPlayers()) {
+                    if (plReceive != null && !plReceive.equals(player) && plReceive.getSession() != null) {
+                        Message mobMsg = new Message(-95);
+                        mobMsg.writer().writeByte(0);//type
+                        mobMsg.writer().writeInt((int) player.pet.mobMe.id);
+                        mobMsg.writer().writeShort(player.pet.mobMe.tempId);
+                        Service.gI().writeStat(mobMsg, plReceive, player.pet.mobMe.point.gethp());// hp mob
+                        plReceive.sendMessage(mobMsg);
+                        mobMsg.cleanup();
+                    }
+                }
             }
         } catch (Exception e) {
         } finally {
@@ -724,7 +732,7 @@ public class ChangeMapService {
                         msg.writer().writeByte(0);//type
                         msg.writer().writeInt((int) pl.id);
                         msg.writer().writeShort(pl.mobMe.tempId);
-                        msg.writer().writeInt(pl.mobMe.point.gethp());// hp mob
+                        Service.gI().writeStat(msg, player, pl.mobMe.point.gethp());// hp mob
                         player.sendMessage(msg);
                         msg.cleanup();
                     }

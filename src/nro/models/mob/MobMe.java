@@ -18,8 +18,8 @@ public final class MobMe extends Mob {
         this.id = (int) player.id;
         int level = player.playerSkill.getSkillbyId(12).point;
         this.tempId = SkillUtil.getTempMobMe(level);
-        this.point.maxHp = (int) Math.min(SkillUtil.getHPMobMe(player.nPoint.hpMax, level), 2_147_483_647);
-        this.point.dame = (int) Math.min(SkillUtil.getHPMobMe(player.nPoint.getDameAttack(false), level), 2_147_483_647);
+        this.point.maxHp = SkillUtil.getHPMobMe(player.nPoint.hpMax, level);
+        this.point.dame = SkillUtil.getHPMobMe(player.nPoint.getDameAttack(false), level);
         this.point.hp = this.point.maxHp;
         this.zone = player.zone;
         this.lastTimeSpawn = System.currentTimeMillis();
@@ -39,32 +39,44 @@ public final class MobMe extends Mob {
         Message msg;
         try {
             if (pl != null) {
-                int dame = !miss ? this.point.dame : 0;
+                long dame = !miss ? this.point.dame : 0;
                 if ((pl.nPoint.hp > dame && pl.nPoint.hp > pl.nPoint.hpMax * 0.05) || this.player.setClothes.pikkoroDaimao == 5) {
-                    int dameHit = pl.injured(this.player, dame, true, true);
-                    msg = new Message(-95);
-                    msg.writer().writeByte(2);
-                    msg.writer().writeInt(this.id);
-                    msg.writer().writeInt((int) pl.id);
-                    msg.writer().writeInt(dameHit);
-                    msg.writer().writeInt(pl.nPoint.hp);
-                    Service.gI().sendMessAllPlayerInMap(this.player, msg);
-                    msg.cleanup();
+                    long dameHit = pl.injured(this.player, dame, true, true);
+                    if (this.player.zone != null) {
+                        for (Player plReceive : this.player.zone.getPlayers()) {
+                            if (plReceive != null && plReceive.getSession() != null) {
+                                msg = new Message(-95);
+                                msg.writer().writeByte(2);
+                                msg.writer().writeInt(this.id);
+                                msg.writer().writeInt((int) pl.id);
+                                Service.gI().writeStat(msg, plReceive, dameHit);
+                                Service.gI().writeStat(msg, plReceive, pl.nPoint.hp);
+                                plReceive.sendMessage(msg);
+                                msg.cleanup();
+                            }
+                        }
+                    }
                 }
             }
 
             if (mob != null) {
                 if (mob.point.gethp() > this.point.dame) {
                     long tnsm = mob.getTiemNangForPlayer(this.player, this.point.dame);
-                    msg = new Message(-95);
-                    msg.writer().writeByte(3);
-                    msg.writer().writeInt(this.id);
-                    msg.writer().writeInt((int) mob.id);
                     mob.point.sethp(mob.point.gethp() - this.point.dame);
-                    msg.writer().writeInt(mob.point.gethp());
-                    msg.writer().writeInt(this.point.dame);
-                    Service.gI().sendMessAllPlayerInMap(this.player, msg);
-                    msg.cleanup();
+                    if (this.player.zone != null) {
+                        for (Player plReceive : this.player.zone.getPlayers()) {
+                            if (plReceive != null && plReceive.getSession() != null) {
+                                msg = new Message(-95);
+                                msg.writer().writeByte(3);
+                                msg.writer().writeInt(this.id);
+                                msg.writer().writeInt((int) mob.id);
+                                Service.gI().writeStat(msg, plReceive, mob.point.gethp());
+                                Service.gI().writeStat(msg, plReceive, this.point.dame);
+                                plReceive.sendMessage(msg);
+                                msg.cleanup();
+                            }
+                        }
+                    }
                     Service.gI().addSMTN(player, (byte) 2, tnsm, true);
                 }
             }
@@ -74,15 +86,21 @@ public final class MobMe extends Mob {
 
     //tạo mobme
     public void spawn() {
-        Message msg;
+        if (this.player == null || this.player.zone == null) {
+            return;
+        }
         try {
-            msg = new Message(-95);
-            msg.writer().writeByte(0);//type
-            msg.writer().writeInt((int) player.id);
-            msg.writer().writeShort(this.tempId);
-            msg.writer().writeInt(this.point.hp);// hp mob
-            Service.gI().sendMessAllPlayerInMap(this.player, msg);
-            msg.cleanup();
+            for (Player plReceive : this.player.zone.getPlayers()) {
+                if (plReceive != null && plReceive.getSession() != null) {
+                    Message msg = new Message(-95);
+                    msg.writer().writeByte(0);//type
+                    msg.writer().writeInt((int) player.id);
+                    msg.writer().writeShort(this.tempId);
+                    Service.gI().writeStat(msg, plReceive, this.point.hp);// hp mob
+                    plReceive.sendMessage(msg);
+                    msg.cleanup();
+                }
+            }
         } catch (Exception e) {
         }
     }
@@ -127,15 +145,24 @@ public final class MobMe extends Mob {
                 damage = point.maxHp / 20;
             }
             point.hp -= damage;
-            msg = new Message(-95);
-            msg.writer().writeByte(5);//type
-            msg.writer().writeInt((int) plAtt.id);
-            msg.writer().writeByte(plAtt.playerSkill.skillSelect.template.id); // id skill
-            msg.writer().writeInt(id); //mob id
-            msg.writer().writeInt((int) damage);
-            msg.writer().writeInt(point.hp);
-            Service.gI().sendMessAllPlayerInMap(this.player, msg);
-            msg.cleanup();
+            if (plAtt != null) {
+                Service.gI().sendLargeDamageNotify(plAtt, damage, point.hp);
+            }
+            if (this.player != null && this.player.zone != null) {
+                for (Player plReceive : this.player.zone.getPlayers()) {
+                    if (plReceive != null && plReceive.getSession() != null) {
+                        msg = new Message(-95);
+                        msg.writer().writeByte(5);//type
+                        msg.writer().writeInt((int) plAtt.id);
+                        msg.writer().writeByte(plAtt.playerSkill.skillSelect.template.id); // id skill
+                        msg.writer().writeInt(id); //mob id
+                        Service.gI().writeStat(msg, plReceive, damage);
+                        Service.gI().writeStat(msg, plReceive, point.hp);
+                        plReceive.sendMessage(msg);
+                        msg.cleanup();
+                    }
+                }
+            }
             if (isDie()) {
                 mobMeDie();
                 dispose();

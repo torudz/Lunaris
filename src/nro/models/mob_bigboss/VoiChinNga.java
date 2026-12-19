@@ -66,15 +66,31 @@ public class VoiChinNga extends BigBoss {
                         msg.writer().writeShort(this.location.y);
                     }
                     case 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 -> {
-                        msg.writer().writeByte(players.size()); // sl player;
+                        long[] dames = new long[players.size()];
                         int dir = 0;
-                        for (Player pl : players) {
-                            int dame = pl.injured(null, this.point.getDameAttack(), false, true);
-                            msg.writer().writeInt((int) pl.id); // id player
-                            msg.writer().writeInt(dame); // dame
+                        for (int i = 0; i < players.size(); i++) {
+                            Player pl = players.get(i);
+                            dames[i] = pl.injured(null, this.point.getDameAttack(), false, true);
                             dir = pl.location.x < this.location.x ? -1 : 1;
                         }
-                        msg.writer().writeByte(dir); // dir
+                        if (this.zone != null) {
+                            for (Player plReceive : this.zone.getPlayers()) {
+                                if (plReceive != null && plReceive.getSession() != null) {
+                                    Message outMsg = new Message(101);
+                                    outMsg.writer().writeByte(action);
+                                    outMsg.writer().writeByte(players.size()); // sl player;
+                                    for (int i = 0; i < players.size(); i++) {
+                                        outMsg.writer().writeInt((int) players.get(i).id); // id player
+                                        Service.gI().writeStat(outMsg, plReceive, dames[i]); // dame
+                                    }
+                                    outMsg.writer().writeByte(dir); // dir
+                                    plReceive.sendMessage(outMsg);
+                                    outMsg.cleanup();
+                                }
+                            }
+                        }
+                        lastBigBossAttackTime = System.currentTimeMillis();
+                        return;
                     }
                     case 22 -> {
                     }

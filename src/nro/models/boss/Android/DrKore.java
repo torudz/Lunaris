@@ -19,9 +19,6 @@ public class DrKore extends Boss {
 
     @Override
     public void reward(Player plKill) {
-        int diem = 5;
-        plKill.event.addEventPoint(diem);
-        Service.gI().sendThongBao(plKill, "+5 Point");
         TaskService.gI().checkDoneTaskKillBoss(plKill, this);
         Service.gI().dropItemMap(this.zone, new ItemMap(this.zone, 190, Util.nextInt(20000, 30001),
           this.location.x, this.zone.map.yPhysicInTop(this.location.x, this.location.y - 24), plKill.id));
@@ -68,7 +65,7 @@ public class DrKore extends Boss {
     }
     private long st;
 
-    public synchronized int injured(Player plAtt, int damage, boolean piercing, boolean isMobAttack) {
+    public synchronized long injured(Player plAtt, int damage, boolean piercing, boolean isMobAttack) {
         if (plAtt != null) {
             switch (plAtt.playerSkill.skillSelect.template.id) {
                 case Skill.KAMEJOKO:

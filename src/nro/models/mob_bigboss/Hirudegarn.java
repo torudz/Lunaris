@@ -1,5 +1,7 @@
 package nro.models.mob_bigboss;
 
+import java.util.List;
+
 import nro.models.item.Item.ItemOption;
 import nro.models.map.ItemMap;
 import nro.models.mob.BigBoss;
@@ -36,11 +38,18 @@ public class Hirudegarn extends BigBoss {
             Service.gI().sendBigBoss2(this.zone, action, this);
             Message msg = null;
             try {
-                msg = new Message(-9);
-                msg.writer().writeByte(this.id);
-                msg.writer().writeInt(this.point.gethp());
-                msg.writer().writeInt(1);
-                Service.gI().sendMessAllPlayerInMap(this.zone, msg);
+                if (this.zone != null) {
+                    for (Player plReceive : this.zone.getPlayers()) {
+                        if (plReceive != null && plReceive.getSession() != null) {
+                            msg = new Message(-9);
+                            msg.writer().writeByte(this.id);
+                            Service.gI().writeStat(msg, plReceive, this.point.gethp());
+                            Service.gI().writeStat(msg, plReceive, 1);
+                            plReceive.sendMessage(msg);
+                            msg.cleanup();
+                        }
+                    }
+                }
             } catch (Exception e) {
             } finally {
                 if (msg != null) {
@@ -119,11 +128,18 @@ public class Hirudegarn extends BigBoss {
             if (lvMob <= 2) {
                 Message msg = null;
                 try {
-                    msg = new Message(-9);
-                    msg.writer().writeByte(this.id);
-                    msg.writer().writeInt(this.point.gethp());
-                    msg.writer().writeInt(1);
-                    Service.gI().sendMessAllPlayerInMap(this.zone, msg);
+                    if (this.zone != null) {
+                        for (Player plReceive : this.zone.getPlayers()) {
+                            if (plReceive != null && plReceive.getSession() != null) {
+                                msg = new Message(-9);
+                                msg.writer().writeByte(this.id);
+                                Service.gI().writeStat(msg, plReceive, this.point.gethp());
+                                Service.gI().writeStat(msg, plReceive, 1);
+                                plReceive.sendMessage(msg);
+                                msg.cleanup();
+                            }
+                        }
+                    }
                 } catch (Exception e) {
                 } finally {
                     if (msg != null) {
@@ -144,11 +160,18 @@ public class Hirudegarn extends BigBoss {
             Service.gI().sendBigBoss2(this.zone, action, this);
             Message msg = null;
             try {
-                msg = new Message(-9);
-                msg.writer().writeByte(this.id);
-                msg.writer().writeInt(this.point.gethp());
-                msg.writer().writeInt(1);
-                Service.gI().sendMessAllPlayerInMap(this.zone, msg);
+                if (this.zone != null) {
+                    for (Player plReceive : this.zone.getPlayers()) {
+                        if (plReceive != null && plReceive.getSession() != null) {
+                            msg = new Message(-9);
+                            msg.writer().writeByte(this.id);
+                            Service.gI().writeStat(msg, plReceive, this.point.gethp());
+                            Service.gI().writeStat(msg, plReceive, 1);
+                            plReceive.sendMessage(msg);
+                            msg.cleanup();
+                        }
+                    }
+                }
             } catch (Exception e) {
             } finally {
                 if (msg != null) {
@@ -185,25 +208,49 @@ public class Hirudegarn extends BigBoss {
                 if (action >= 0 && action <= 4) {
                     switch (action) {
                         case 1:
-                            msg.writer().writeByte(1);
-                            int dame = player.injured(null, this.point.getDameAttack(), false, true);
-                            msg.writer().writeInt((int) player.id);
-                            msg.writer().writeInt(dame);
-                            break;
+                            long dame = player.injured(null, this.point.getDameAttack(), false, true);
+                            if (this.zone != null) {
+                                for (Player plReceive : this.zone.getPlayers()) {
+                                    if (plReceive != null && plReceive.getSession() != null) {
+                                        Message outMsg = new Message(101);
+                                        outMsg.writer().writeByte(action);
+                                        outMsg.writer().writeByte(1);
+                                        outMsg.writer().writeInt((int) player.id);
+                                        Service.gI().writeStat(outMsg, plReceive, dame);
+                                        plReceive.sendMessage(outMsg);
+                                        outMsg.cleanup();
+                                    }
+                                }
+                            }
+                            lastBigBossAttackTime = System.currentTimeMillis();
+                            return;
                         case 3:
                             this.location.x = (short) player.location.x;
                             msg.writer().writeShort(this.location.x);
                             msg.writer().writeShort(this.location.y);
                             break;
                         default:
-                            msg.writer().writeByte(this.zone.getPlayers().size());
-                            for (int i = 0; i < this.zone.getPlayers().size(); i++) {
-                                Player pl = this.zone.getPlayers().get(i);
-                                dame = pl.injured(null, this.point.getDameAttack(), false, true);
-                                msg.writer().writeInt((int) pl.id);
-                                msg.writer().writeInt(dame);
+                            List<Player> zPlayers = this.zone.getPlayers();
+                            long[] dames = new long[zPlayers.size()];
+                            for (int i = 0; i < zPlayers.size(); i++) {
+                                Player pl = zPlayers.get(i);
+                                dames[i] = pl.injured(null, this.point.getDameAttack(), false, true);
                             }
-                            break;
+                            for (Player plReceive : zPlayers) {
+                                if (plReceive != null && plReceive.getSession() != null) {
+                                    Message outMsg = new Message(101);
+                                    outMsg.writer().writeByte(action);
+                                    outMsg.writer().writeByte(zPlayers.size());
+                                    for (int i = 0; i < zPlayers.size(); i++) {
+                                        outMsg.writer().writeInt((int) zPlayers.get(i).id);
+                                        Service.gI().writeStat(outMsg, plReceive, dames[i]);
+                                    }
+                                    plReceive.sendMessage(outMsg);
+                                    outMsg.cleanup();
+                                }
+                            }
+                            lastBigBossAttackTime = System.currentTimeMillis();
+                            return;
                     }
                 } else {
                     if (action == 6 || action == 8) {

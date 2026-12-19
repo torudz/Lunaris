@@ -134,8 +134,6 @@ public class Virut extends Boss {
             Service.gI().dropItemMap(this.zone, itemDrop);
         }
 
-        int diem = 5;
-        plKill.event.addEventPoint(diem);
         Service.gI().sendThongBao(plKill, "+5 Point sự kiện từ Virut");
     }
 
@@ -195,7 +193,7 @@ public class Virut extends Boss {
     }
 
     @Override
-    public synchronized int injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
+    public synchronized long injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
         if (!this.isDie()) {
             int actualDamage = 1;
             this.nPoint.subHP(actualDamage);

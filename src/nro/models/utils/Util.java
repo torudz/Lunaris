@@ -7,6 +7,8 @@ import java.util.*;
 import nro.models.mob.Mob;
 import nro.models.npc.Npc;
 import nro.models.player.Player;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.regex.Matcher;
@@ -351,6 +353,41 @@ public class Util {
         long timeDifference = currentTime - setTime;
         long daysDifference = timeDifference / 86400000;
         return daysDifference >= nDays;
+    }
+
+    private static final long[] LARGE_DAMAGE_THRESHOLDS = {
+        1_000_000_000_000_000_000L,
+        1_000_000_000_000_000L,
+        1_000_000_000_000L,
+        1_000_000_000L,
+        1_000_000L,
+        1_000L
+    };
+
+    private static final String[] LARGE_DAMAGE_SUFFIXES = {
+        " Tỷ tỷ",
+        " Triệu tỷ",
+        " Nghìn tỷ",
+        " Tỷ",
+        " Triệu",
+        " Nghìn"
+    };
+
+    public static String formatLargeDamage(long value) {
+        if (value < 0) {
+            return "0";
+        }
+        for (int i = 0; i < LARGE_DAMAGE_THRESHOLDS.length; i++) {
+            long threshold = LARGE_DAMAGE_THRESHOLDS[i];
+            if (value >= threshold) {
+                BigDecimal bd = BigDecimal.valueOf(value)
+                        .divide(BigDecimal.valueOf(threshold), 2, RoundingMode.DOWN)
+                        .stripTrailingZeros();
+                String numStr = bd.toPlainString().replace('.', ',');
+                return numStr + LARGE_DAMAGE_SUFFIXES[i];
+            }
+        }
+        return String.valueOf(value);
     }
 
     public static String formatNumber(long j) {

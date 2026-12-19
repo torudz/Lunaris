@@ -549,8 +549,8 @@ public class Zone {
             msg.writer().writeByte(plInfo.gender);
             msg.writer().writeShort(plInfo.getHead());
             msg.writer().writeUTF(Service.gI().name(plInfo));
-            msg.writer().writeInt(plInfo.nPoint.hp);
-            msg.writer().writeInt(plInfo.nPoint.hpMax);
+            Service.gI().writeStat(msg, plReceive, plInfo.nPoint.hp);
+            Service.gI().writeStat(msg, plReceive, plInfo.nPoint.hpMax);
             msg.writer().writeShort(plInfo.getBody());
             msg.writer().writeShort(plInfo.getLeg());
             int flagbag = plInfo.getFlagBag();
@@ -662,9 +662,9 @@ public class Zone {
                     msg.writer().writeBoolean(false); //is wind
                     msg.writer().writeByte(mob.tempId);
                     msg.writer().writeByte(0); // sys
-                    msg.writer().writeInt(mob.point.gethp());
+                    Service.gI().writeStat(msg, pl, mob.point.gethp());
                     msg.writer().writeByte(mob.level);
-                    msg.writer().writeInt((mob.point.getHpFull()));
+                    Service.gI().writeStat(msg, pl, mob.point.getHpFull());
                     msg.writer().writeShort(mob.location.x);
                     msg.writer().writeShort(mob.location.y);
                     msg.writer().writeByte(mob.status);

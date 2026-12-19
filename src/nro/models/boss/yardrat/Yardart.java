@@ -221,7 +221,7 @@ public abstract class Yardart extends Boss {
     }
 
     @Override
-    public synchronized int injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
+    public synchronized long injured(Player plAtt, long damage, boolean piercing, boolean isMobAttack) {
         if (!this.isDie()) {
             if (!piercing && Util.isTrue(10, 100)) {
                 this.chat("Xí hụt");
@@ -251,7 +251,7 @@ public abstract class Yardart extends Boss {
                 //this.changeStatus(BossStatus.AFK);
                 reward(plAtt);
             }
-            return (int) damage;
+            return damage;
         } else {
             return 0;
         }

@@ -52,7 +52,9 @@ public class LocalManager {
     }
 
     public static void close() {
-        LocalManager.ds.close();
+        if (LocalManager.ds != null && !LocalManager.ds.isClosed()) {
+            LocalManager.ds.close();
+        }
     }
 
     private static void loadProperties() {
@@ -91,28 +93,42 @@ public class LocalManager {
                 LocalManager.LOG_QUERY = Boolean.parseBoolean(String.valueOf(value));
             }
             Logger.log(Logger.RED, "Successfully loaded file properties!\n");
+            StringBuilder missingKeys = new StringBuilder();
+            if (DRIVER == null || DRIVER.isBlank()) {
+                missingKeys.append("database.driver, ");
+            }
+            if (DB_HOST == null || DB_HOST.isBlank()) {
+                missingKeys.append("database.host, ");
+            }
+            if (DB_PORT == null || DB_PORT.isBlank()) {
+                missingKeys.append("database.port, ");
+            }
+            if (DB_NAME == null || DB_NAME.isBlank()) {
+                missingKeys.append("database.name, ");
+            }
+            if (DB_USER == null || DB_USER.isBlank()) {
+                missingKeys.append("database.user, ");
+            }
+            if (missingKeys.length() > 0) {
+                String keys = missingKeys.substring(0, missingKeys.length() - 2);
+                throw new IllegalStateException("Thiếu hoặc rỗng cấu hình database bắt buộc trong Config.properties: " + keys);
+            }
         } catch (final IOException | NumberFormatException ex) {
             Logger.log(Logger.RED, "Không thể load file properties!\n");
+            throw new IllegalStateException("Không thể load Config.properties cho Database: " + ex.getMessage(), ex);
         } finally {
             properties.clear();
         }
     }
 
     public static LocalResultSet executeQuery(final String query) throws Exception {
-        try {
-            Connection con = getConnection();
-            try (PreparedStatement ps = con.prepareStatement(query)) {
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (LocalManager.LOG_QUERY) {
-                        Logger.log(Logger.GREEN, "Thực thi thành công câu lệnh: " + ps.toString() + "\n");
-                    }
-                    return new ResultSetImpl(rs) {};
-                }
-            } finally {
-                if (con != null) {
-                    con.close();
-                }
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(query);
+             ResultSet rs = ps.executeQuery()) {
+            if (LocalManager.LOG_QUERY) {
+                Logger.log(Logger.GREEN, "Thực thi thành công câu lệnh: " + ps.toString() + "\n");
             }
+            return new ResultSetImpl(rs) {};
         } catch (Exception ex) {
             Logger.log(Logger.RED, "Có lỗi xảy ra khi thực thi câu lệnh: " + query + "\n");
             throw ex;

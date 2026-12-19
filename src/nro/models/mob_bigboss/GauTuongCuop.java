@@ -71,15 +71,31 @@ public class GauTuongCuop extends Mob {
                     msg.writer().writeShort(this.location.x);
                     msg.writer().writeShort(this.location.y);
                 } else {
-                    msg.writer().writeByte(targets.size());
+                    long[] dames = new long[targets.size()];
                     int dir = 0;
-                    for (Player pl : targets) {
-                        int dame = pl.injured(null, this.getDameAttack(), false, true);
-                        msg.writer().writeInt((int) pl.id);
-                        msg.writer().writeInt(dame);
+                    for (int i = 0; i < targets.size(); i++) {
+                        Player pl = targets.get(i);
+                        dames[i] = pl.injured(null, this.getDameAttack(), false, true);
                         dir = pl.location.x < this.location.x ? -1 : 1;
                     }
-                    msg.writer().writeByte(dir);
+                    if (this.zone != null) {
+                        for (Player plReceive : this.zone.getPlayers()) {
+                            if (plReceive != null && plReceive.getSession() != null) {
+                                Message outMsg = new Message(102);
+                                outMsg.writer().writeByte(action);
+                                outMsg.writer().writeByte(targets.size());
+                                for (int i = 0; i < targets.size(); i++) {
+                                    outMsg.writer().writeInt((int) targets.get(i).id);
+                                    Service.gI().writeStat(outMsg, plReceive, dames[i]);
+                                }
+                                outMsg.writer().writeByte(dir);
+                                plReceive.sendMessage(outMsg);
+                                outMsg.cleanup();
+                            }
+                        }
+                    }
+                    lastAttackTime = System.currentTimeMillis();
+                    return;
                 }
 
                 Service.gI().sendMessAllPlayerInMap(this.zone, msg);

@@ -152,23 +152,32 @@ public class BotAttackplayer extends Bot {
         }
 
         boolean isMiss = false;
-        int realDame = targetPlayer.injured(this, isMiss ? 0 : damage, false, false);
+        long realDame = targetPlayer.injured(this, isMiss ? 0 : damage, false, false);
 
         Skill skill = playerSkill.skillSelect;
 
         try {
-            Message msg = new Message(-60);
-            msg.writer().writeInt((int) this.id);
-            msg.writer().writeByte(skill.skillId);
-            msg.writer().writeByte(1);
-            msg.writer().writeInt((int) targetPlayer.id);
-            msg.writer().writeByte(1);
-            msg.writer().writeByte(0);
-            msg.writer().writeInt(realDame);
-            msg.writer().writeBoolean(targetPlayer.isDie());
-            msg.writer().writeBoolean(nPoint.isCrit);
-            Service.gI().sendMessAllPlayerInMap(this, msg);
-            msg.cleanup();
+            if (this.zone != null) {
+                for (Player plReceive : this.zone.getPlayers()) {
+                    if (plReceive != null && plReceive.getSession() != null) {
+                        Message msg = new Message(-60);
+                        try {
+                            msg.writer().writeInt((int) this.id);
+                            msg.writer().writeByte(skill.skillId);
+                            msg.writer().writeByte(1);
+                            msg.writer().writeInt((int) targetPlayer.id);
+                            msg.writer().writeByte(1);
+                            msg.writer().writeByte(0);
+                            Service.gI().writeStat(msg, plReceive, realDame);
+                            msg.writer().writeBoolean(targetPlayer.isDie());
+                            msg.writer().writeBoolean(nPoint.isCrit);
+                            plReceive.sendMessage(msg);
+                        } finally {
+                            msg.cleanup();
+                        }
+                    }
+                }
+            }
         } catch (Exception e) {
             Logger.logException(getClass(), e);
         }
@@ -222,27 +231,29 @@ public class BotAttackplayer extends Bot {
             return;
         }
 
-        int damePST = (int) (dame * percentPST / 100L);
+        long damePST = (dame * percentPST / 100L);
         if (damePST >= attacker.nPoint.hp) {
             damePST = attacker.nPoint.hp - 1;
         }
 
-        Message msg = null;
         try {
-            msg = new Message(56);
-            msg.writer().writeInt((int) attacker.id);
             damePST = attacker.injured(attacker, damePST, true, false);
-            msg.writer().writeInt(attacker.nPoint.hp);
-            msg.writer().writeInt(damePST);
-            msg.writer().writeBoolean(false);
-            msg.writer().writeByte(36);
-            Service.gI().sendMessAllPlayerInMap(attacker, msg);
+            if (attacker.zone != null) {
+                for (Player plReceive : attacker.zone.getPlayers()) {
+                    if (plReceive != null && plReceive.getSession() != null) {
+                        Message msg = new Message(56);
+                        msg.writer().writeInt((int) attacker.id);
+                        Service.gI().writeStat(msg, plReceive, attacker.nPoint.hp);
+                        Service.gI().writeStat(msg, plReceive, damePST);
+                        msg.writer().writeBoolean(false);
+                        msg.writer().writeByte(36);
+                        plReceive.sendMessage(msg);
+                        msg.cleanup();
+                    }
+                }
+            }
         } catch (Exception e) {
             Logger.logException(SkillService.class, e);
-        } finally {
-            if (msg != null) {
-                msg.cleanup();
-            }
         }
     }
 
@@ -250,8 +261,8 @@ public class BotAttackplayer extends Bot {
         int tiLeHutHp = player.nPoint.getTileHutHp(mob != null);
         int tiLeHutMp = player.nPoint.getTiLeHutMp();
 
-        int hpHoi = (int) (dame * tiLeHutHp / 100);
-        int mpHoi = (int) (dame * tiLeHutMp / 100);
+        long hpHoi = dame * tiLeHutHp / 100L;
+        long mpHoi = dame * tiLeHutMp / 100L;
 
         if (hpHoi > 0 || mpHoi > 0) {
             int x = -1, y = -1;
