@@ -15,9 +15,6 @@ Config.properties
 maintenanceConfig.txt
 *.log
 
-# Database dumps (kiểm tra trước khi track)
-/sql/
-
 # OS
 Thumbs.db
 .DS_Store
