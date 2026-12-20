@@ -36,6 +36,9 @@ public class SetClothes {
     public byte cadicM;
 
     public byte worldcup;
+    public byte gohan;
+    public byte champa;
+    public byte beerus;
     public byte setDHD;
 
     public boolean godClothes;
@@ -130,24 +133,24 @@ public class SetClothes {
                         isActSet = true;
                         cadic++;
                         break;
-                    case 253:
-                        isActSet = true;
-                        kaioken++;
-                        break;
-                    case 250:
-                        isActSet = true;
-                        lienHoan++;
-                        break;
-                    case 252:
-                    case 255:
-                        isActSet = true;
-                        giamSatThuong++;
-                        break;
+                    // 250 (Cool), 252 (HSD giờ), 253 (Kilis), 255 (Champa) không còn thuộc set cũ kaioken/lienHoan/giamSatThuong
 
                     case 21:
                         if (io.param == 80) {
                             setDHD++;
                         }
+                        break;
+                    case 233:
+                        isActSet = true;
+                        gohan++;
+                        break;
+                    case 254:
+                        isActSet = true;
+                        champa++;
+                        break;
+                    case 268:
+                        isActSet = true;
+                        beerus++;
                         break;
                     case 245:
                     case 246:
@@ -197,6 +200,9 @@ public class SetClothes {
         this.cadicM = 0;
         this.setDHD = 0;
         this.worldcup = 0;
+        this.gohan = 0;
+        this.champa = 0;
+        this.beerus = 0;
         this.godClothes = false;
         this.ctHaiTac = -1;
     }

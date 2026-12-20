@@ -2939,21 +2939,23 @@ public class Service {
     }
 
     /**
-     * Gửi thông báo sát thương và HP mục tiêu còn lại qua opcode -25 riêng cho người gây sát thương
-     * (hoặc chủ Pet nếu Pet là người gây sát thương) cho mọi đòn đánh có damage > 0.
-     * Chỉ gửi cho Client cũ (isLongStats == false), không cooldown.
+     * Gửi thông báo sát thương lớn (> Integer.MAX_VALUE) qua opcode -25 riêng cho người gây sát thương
+     * (hoặc chủ Pet nếu Pet là người gây sát thương).
+     * Chỉ gửi cho Client cũ (isLongStats == false).
      */
-    public void sendLargeDamageNotify(Player plAtt, long damage, long targetHp) {
-        if (plAtt == null || damage <= 0) {
+    public void sendLargeDamageNotify(Player plAtt, long damage, long targetHp, String targetLabel) {
+        if (plAtt == null || damage <= Integer.MAX_VALUE) {
             return;
         }
         Player receiver = plAtt.isPet ? ((Pet) plAtt).master : plAtt;
         if (receiver == null || !receiver.isPl() || receiver.getSession() == null || receiver.getSession().isLongStats) {
             return;
         }
+        String attacker = plAtt.isPet ? "Đệ tử" : "Bạn";
+        String target = (targetLabel != null && !targetLabel.isBlank()) ? targetLabel.trim() : "Mục tiêu";
         long remainingHp = Math.max(0L, targetHp);
-        sendThongBao(receiver, "Sát thương gây ra: " + Util.formatLargeDamage(damage)
-                + "\nHP mục tiêu còn lại: " + Util.formatLargeDamage(remainingHp));
+        sendThongBao(receiver, attacker + " gây sát thương lên " + target + ": " + Util.formatLargeDamage(damage)
+                + "\nHP còn lại: " + Util.formatLargeDamage(remainingHp));
     }
 
     /**

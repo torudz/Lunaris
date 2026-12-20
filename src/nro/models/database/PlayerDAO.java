@@ -1048,6 +1048,7 @@ public class PlayerDAO {
                         player.point_sukien2,
                         player.id);
                 SuperRankDAO.updateData(player);
+                player.itemEvent.saveEventProgress("CHRISTMAS");
                 if (player.isOffline) {
                     Logger.log(Logger.PURPLE, TimeUtil.getCurrHour() + "h" + TimeUtil.getCurrMin() + "m: Player " + player.name + " updated successfully! " + (System.currentTimeMillis() - st) + "ms\n");
                     player.dispose();

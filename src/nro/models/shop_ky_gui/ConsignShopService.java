@@ -95,7 +95,8 @@ public class ConsignShopService {
                 return true;
         }
         for (int i = 0; i < item.itemOptions.size(); i++) {
-            if (item.itemOptions.get(i).optionTemplate.id == 86) {
+            int optId = item.itemOptions.get(i).optionTemplate.id;
+            if (optId == 86 || optId == 87) {
                 return true;
             }
         }
@@ -443,12 +444,33 @@ public class ConsignShopService {
                     return;
                 }
                 Item it = ItemService.gI().copyItem(bagItem);
-                for (Item.ItemOption daubuoi : it.itemOptions) {
-                    if (daubuoi.optionTemplate.id == 30) {
-                        Service.gI().sendThongBao(pl, "Vật phẩm không thể kí gửi");
-                        openShopKyGui(pl);
-                        return;
+                boolean hasOpt30 = false;
+                boolean canKyGuiVang = false;
+                boolean canKyGuiNgoc = false;
+                for (Item.ItemOption opt : it.itemOptions) {
+                    int optId = opt.optionTemplate.id;
+                    if (optId == 30) {
+                        hasOpt30 = true;
+                    } else if (optId == 86) {
+                        canKyGuiVang = true;
+                    } else if (optId == 87) {
+                        canKyGuiNgoc = true;
                     }
+                }
+                if (hasOpt30 && !canKyGuiVang && !canKyGuiNgoc) {
+                    Service.gI().sendThongBao(pl, "Vật phẩm không thể kí gửi");
+                    openShopKyGui(pl);
+                    return;
+                }
+                if (canKyGuiNgoc && !canKyGuiVang && moneyType != 1) {
+                    Service.gI().sendThongBao(pl, "Vật phẩm này chỉ được phép ký gửi bằng Ngọc");
+                    openShopKyGui(pl);
+                    return;
+                }
+                if (canKyGuiVang && !canKyGuiNgoc && moneyType != 0) {
+                    Service.gI().sendThongBao(pl, "Vật phẩm này chỉ được phép ký gửi bằng Vàng");
+                    openShopKyGui(pl);
+                    return;
                 }
                 if (bagItem.template.id == 457 && bagItem.quantity < quantity + 1) {
                     Service.gI().sendThongBao(pl, "Bạn không đủ thỏi vàng (cần thêm 1 thỏi làm phí đăng bán)");

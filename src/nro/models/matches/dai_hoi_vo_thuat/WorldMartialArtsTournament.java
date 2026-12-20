@@ -4,6 +4,10 @@ import nro.models.matches.giai_dau.WorldMartialArtsTournamentManager;
 import nro.models.utils.Functions;
 import nro.models.consts.ConstPlayer;
 import nro.models.consts.ConstTournament;
+import nro.models.event.EventManager;
+import nro.models.item.Item;
+import nro.models.services.InventoryService;
+import nro.models.services.ItemService;
 import nro.models.map.Zone;
 import nro.models.matches.DHVT;
 import nro.models.player.Player;
@@ -188,6 +192,20 @@ public final class WorldMartialArtsTournament implements Runnable {
         }
     }
 
+    private void giveNoelDragonBall3(Player pl) {
+        if (pl == null || pl.itemEvent == null || !pl.itemEvent.canUseNoelDaily("NRB_3S", 10)) {
+            return;
+        }
+        if (InventoryService.gI().getCountEmptyBag(pl) > 0) {
+            Item nrb3 = ItemService.gI().createNewItem((short) 927);
+            nrb3.itemOptions.add(new Item.ItemOption(30, 0));
+            nrb3.itemOptions.add(new Item.ItemOption(87, 0));
+            InventoryService.gI().addItemBag(pl, nrb3);
+            InventoryService.gI().sendItemBags(pl);
+            Service.gI().sendThongBao(pl, "Bạn nhận được 1 Ngọc rồng băng 3 sao");
+        }
+    }
+
     public void finish() {
         try {
             thongBao();
@@ -198,6 +216,10 @@ public final class WorldMartialArtsTournament implements Runnable {
                     WorldMartialArtsTournamentManager.gI().listWait.add(plWin.id);
                 }
                 plWin.martialArtsTournamentWins++;
+            }
+            if (EventManager.isEventActive("CHRISTMAS")) {
+                giveNoelDragonBall3(plWin);
+                giveNoelDragonBall3(plLose);
             }
             if (plWin != null && plWin.zone != null) {
                 plWin.thongBaoChangeMap = true;

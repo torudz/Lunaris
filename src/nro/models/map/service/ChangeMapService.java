@@ -738,6 +738,60 @@ public class ChangeMapService {
                     }
                 }
             }
+            // Cây thông Noel chính (Effect 72) ở 3 làng + tuyết đọng (244, 245) + cây trang trí (73) trên map ngoài trời
+            if (nro.models.event.EventManager.isEventActive("CHRISTMAS")) {
+                nro.models.map.Map curMap = player.zone.map;
+                int mapId = curMap.mapId;
+                var eff = nro.models.services_func.EffectMapService.gI();
+                int mainTreeX = -1;
+                switch (mapId) {
+                    case 0 -> { mainTreeX = 950; eff.sendEffectMapToPlayer(player, 72, 2, -1, 950, 432, 1); }
+                    case 7 -> { mainTreeX = 853; eff.sendEffectMapToPlayer(player, 72, 2, -1, 853, 432, 1); }
+                    case 14 -> { mainTreeX = 953; eff.sendEffectMapToPlayer(player, 72, 2, -1, 953, 408, 1); }
+                }
+                if (curMap.type == 0 && curMap.mapWidth >= 400) {
+                    int idx = 0;
+                    for (int x = 140; x < curMap.mapWidth - 100; x += 180) {
+                        int y = curMap.yPhysicInTop(x, 0);
+                        if (y > 60 && y < curMap.mapHeight
+                                && y == curMap.yPhysicInTop(x - 24, 0)
+                                && y == curMap.yPhysicInTop(x + 24, 0)) {
+                            int effId = (idx++ % 2 == 0) ? 245 : 244;
+                            eff.sendEffectMapToPlayer(player, effId, 2, -1, x, y - 28, 1);
+                        }
+                    }
+                    // Cây thông trang trí Effect 73 (layer 2, nếu vướng NPC thì tự dịch sang bên cạnh thay vì bỏ mất cây)
+                    int[] shifts = {0, 120, -120, 180, -180};
+                    for (int baseX = 260; baseX < curMap.mapWidth - 180; baseX += 480) {
+                        for (int dx : shifts) {
+                            int x = baseX + dx;
+                            if (x < 100 || x > curMap.mapWidth - 100) {
+                                continue;
+                            }
+                            if (mainTreeX != -1 && Math.abs(x - mainTreeX) < 160) {
+                                continue;
+                            }
+                            boolean nearNpc = false;
+                            for (nro.models.npc.Npc npc : curMap.npcs) {
+                                if (Math.abs(npc.cx - x) < 90) {
+                                    nearNpc = true;
+                                    break;
+                                }
+                            }
+                            if (nearNpc) {
+                                continue;
+                            }
+                            int y = curMap.yPhysicInTop(x, 0);
+                            if (y > 110 && y < curMap.mapHeight
+                                    && y == curMap.yPhysicInTop(x - 24, 0)
+                                    && y == curMap.yPhysicInTop(x + 24, 0)) {
+                                eff.sendEffectMapToPlayer(player, 73, 2, -1, x, y, 1);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
         } catch (Exception e) {
         } finally {
             if (msg != null) {

@@ -199,7 +199,7 @@ public class InventoryService {
     }
 
     public void subQuantityItem(List<Item> items, Item item, int quantity) {
-        if (item != null) {
+        if (item != null && quantity > 0) {
             for (Item it : items) {
                 if (item.equals(it)) {
                     it.quantity -= quantity;

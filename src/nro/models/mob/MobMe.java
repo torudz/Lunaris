@@ -146,7 +146,8 @@ public final class MobMe extends Mob {
             }
             point.hp -= damage;
             if (plAtt != null) {
-                Service.gI().sendLargeDamageNotify(plAtt, damage, point.hp);
+                String targetLabel = "MobMe " + (this.player != null ? this.player.name : "");
+                Service.gI().sendLargeDamageNotify(plAtt, damage, point.hp, targetLabel);
             }
             if (this.player != null && this.player.zone != null) {
                 for (Player plReceive : this.player.zone.getPlayers()) {

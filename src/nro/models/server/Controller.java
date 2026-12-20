@@ -684,8 +684,15 @@ public class Controller implements IMessageHandler {
                             }
                             default -> {
                                 if (player.isAdmin()) {
-                                    Boss boss = BossManager.gI().getBoss(_id);
-                                    if (boss != null) {
+                                    Boss boss = switch (menuType) {
+                                        case 4 -> {
+                                            java.util.List<Boss> list = BossManager.gI().getEventBosses();
+                                            yield (_id >= 0 && _id < list.size()) ? list.get(_id) : null;
+                                        }
+                                        case 5 -> nro.models.boss.Boss_Manager.BrolyManager.gI().getBoss(_id);
+                                        default -> BossManager.gI().getBoss(_id);
+                                    };
+                                    if (boss != null && boss.zone != null) {
                                         ChangeMapService.gI().changeMapYardrat(player, boss.zone, boss.location.x, boss.location.y);
                                     }
                                 } else {

@@ -148,6 +148,7 @@ public class ConstNpc {
     public static final byte BARDOCK = 70;
     public static final byte TORIBOT = 74;
     public static final byte CAY_NEU = 72;
+    public static final byte CAY_THONG_NOEL = 79;
     public static final byte EVENT = 75;
     public static final byte CHI_CHI = 81;
     public static final byte RUONG_SUU_TAM = 82;
@@ -205,6 +206,7 @@ public class ConstNpc {
     public static final int CONFIRM_LEAVE_CLAN = 510;
     public static final int CONFIRM_NHUONG_PC = 511;
     public static final int MENU_ADMIN = 512;
+    public static final int MENU_ADMIN_BOSS = 999512;
     public static final int BAN_PLAYER = 513;
     public static final int BUFF_PET = 514;
     public static final int CONFIRM_REMOVE_ALL_ITEM_LUCKY_ROUND = 515;

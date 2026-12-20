@@ -3,6 +3,7 @@ package nro.models.player;
 import nro.models.radar.Card;
 import nro.models.radar.OptionCard;
 import nro.models.consts.ConstPlayer;
+import nro.models.event.EventManager;
 import nro.models.consts.ConstRatio;
 import nro.models.intrinsic.Intrinsic;
 import nro.models.item.Item;
@@ -144,6 +145,24 @@ public class NPoint {
      * Tỉ lệ vàng cộng thêm
      */
     public short tlGold;
+    public short tlMayMan;
+    public short tlFinalDame;
+    public short tlDameBoss;
+    public short tlHpHoi10s;
+    public short tlGiamSatThuongAura;
+    public short tlWowCrit;
+    public boolean hasSatThuongChuan;
+    public short tlCritAdd;
+    public short tlNeCrit;
+    public short tlDefTD, tlDefNM, tlDefXD;
+    public short tlPetKame, tlPetAntomic, tlPetMasenko;
+    public short tlKiHoi10s;
+    public short tlHoiHpKiClan30s;
+    public short tlDefLowKi;
+    public short maxPunchStack;
+    public short curPunchStack;
+    public short tlHacHoaHp;
+    public short tlClanDameAura, tlClanHpAura, tlClanKiAura;
 
     /**
      * Tỉ lệ né đòn
@@ -360,6 +379,9 @@ public class NPoint {
                         case 100: //+#% vàng từ quái
                             this.tlGold += io.param;
                             break;
+                        case 236: //+#% may mắn
+                            this.tlMayMan += io.param;
+                            break;
                         case 101: //+#% TN,SM
                             this.tlTNSM.add(io.param);
                             break;
@@ -385,16 +407,124 @@ public class NPoint {
                         case 116: //Kháng thái dương hạ san
                             this.khangTDHS = true;
                             break;
-                        case 226:
-                        case 117: //Đẹp +#% SĐ cho mình và người xung quanh
-                            if (io.param > this.tlSexyDame) {
-                                this.tlSexyDame = io.param;
+                        case 251: // Hồi HP +#%/10s cho bản thân và đồng minh
+                            this.tlHpHoi10s += io.param;
+                            break;
+                        case 259: // Ngầu +#% giảm sát thương cho người xung quanh
+                            this.tlGiamSatThuongAura += io.param;
+                            break;
+                        case 261: // Sát thương chuẩn (5-10%)
+                            this.hasSatThuongChuan = true;
+                            break;
+                        case 262: // Wow: Tăng #% Chí mạng cho người xung quanh
+                            this.tlWowCrit += io.param;
+                            break;
+                        case 263: // Sát thương cuối +#%
+                            this.tlFinalDame += io.param;
+                            break;
+                        case 156: // Cộng dồn 1% SĐ khi chỉ dùng chiêu đấm, tối đa #%
+                            this.maxPunchStack += io.param;
+                            break;
+                        case 157: // Giảm #% mọi sát thương khi KI dưới 20%
+                            this.tlDefLowKi += io.param;
+                            break;
+                        case 178: // KI+#%/10s
+                            this.tlKiHoi10s += io.param;
+                            break;
+                        case 188: // Đệ tử chưởng kamejoko +#% ST
+                            this.tlPetKame += io.param;
+                            break;
+                        case 189: // Đệ tử chưởng antomic +#% ST
+                            this.tlPetAntomic += io.param;
+                            break;
+                        case 190: // Đệ tử chưởng masenko +#% ST
+                            this.tlPetMasenko += io.param;
+                            break;
+                        case 191: // Né chí mạng+#%
+                            this.tlNeCrit += io.param;
+                            break;
+                        case 192: // +#% Chí mạng
+                            this.tlCritAdd += io.param;
+                            break;
+                        case 198: // Giảm #% ST từ Trái Đất
+                            this.tlDefTD += io.param;
+                            break;
+                        case 199: // Giảm #% ST từ Namếc
+                            this.tlDefNM += io.param;
+                            break;
+                        case 200: // Giảm #% ST từ Xayda
+                            this.tlDefXD += io.param;
+                            break;
+                        case 201: // Tấn công+#% gần 2 thành viên bang
+                            this.tlClanDameAura += io.param;
+                            break;
+                        case 202: // HP+#% gần 2 thành viên bang
+                            this.tlClanHpAura += io.param;
+                            break;
+                        case 203: // KI+#% gần 2 thành viên bang
+                            this.tlClanKiAura += io.param;
+                            break;
+                        case 204: // Tấn công+#% lên Boss
+                            this.tlDameBoss += io.param;
+                            break;
+                        case 221: // Phục hồi #% HP và KI mỗi 30s cho bản thân và đồng bang
+                            this.tlHoiHpKiClan30s += io.param;
+                            break;
+                        case 249: // Hắc hóa: +#% HP cho người chơi xung quanh
+                            this.tlHacHoaHp += io.param;
+                            break;
+                        case 145:
+                            if (countNearbySameOptionDiffCostume(145, 300) >= 1) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                            }
+                            break;
+                        case 146:
+                            if (countNearbySameOptionDiffCostume(146, 300) >= 2) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 30);
+                            }
+                            break;
+                        case 151:
+                            if (countNearbySameOptionDiffCostume(151, 300) >= 1) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                            }
+                            break;
+                        case 152:
+                            if (countNearbySameOptionDiffCostume(152, 300) >= 2) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 30);
+                            }
+                            break;
+                        case 176:
+                            if (countNearbySameOptionDiffCostume(176, 300) >= 4) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                            }
+                            break;
+                        case 177:
+                            if (countNearbySameOptionDiffCostume(177, 300) >= 1) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, 2);
+                            }
+                            break;
+                        case 179: {
+                            int n = countNearbySameOptionDiffCostume(179, 300);
+                            if (n > 0) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, Math.min(n * 2, 10));
+                            }
+                            break;
+                        }
+                        case 180:
+                        case 184:
+                        case 193:
+                        case 194:
+                        case 195:
+                        case 196:
+                        case 205:
+                            if (countNearbySameOptionDiffCostume(io.id, 300) >= 1) {
+                                this.tlSexyDame = Math.max(this.tlSexyDame, io.param);
                             }
                             break;
                         case 147: //+#% sức đánh
                             this.tlDame.add(io.param);
                             break;
-                        case 156: //Giảm 50% sức đánh, HP, KI và +#% SM, TN, vàng từ quái
+                        case 155: //Giảm 50% sức đánh, HP, KI và +#% SM, TN, vàng từ quái
                             this.tlSubSD += 50;
                             this.tlTNSM.add(io.param);
                             this.tlGold += io.param;
@@ -586,6 +716,9 @@ public class NPoint {
             case 100: //+#% vàng từ quái
                 this.tlGold += io.param;
                 break;
+            case 236: //+#% may mắn
+                this.tlMayMan += io.param;
+                break;
             case 101: //+#% TN,SM
                 this.tlTNSM.add(io.param);
                 break;
@@ -614,16 +747,124 @@ public class NPoint {
             case 116: //Kháng thái dương hạ san
                 this.khangTDHS = true;
                 break;
-            case 226:
-            case 117: //Đẹp +#% SĐ cho mình và người xung quanh
-                if (io.param > this.tlSexyDame) {
-                    this.tlSexyDame = io.param;
+            case 251: // Hồi HP +#%/10s cho bản thân và đồng minh
+                this.tlHpHoi10s += io.param;
+                break;
+            case 259: // Ngầu +#% giảm sát thương cho người xung quanh
+                this.tlGiamSatThuongAura += io.param;
+                break;
+            case 261: // Sát thương chuẩn (5-10%)
+                this.hasSatThuongChuan = true;
+                break;
+            case 262: // Wow: Tăng #% Chí mạng cho người xung quanh
+                this.tlWowCrit += io.param;
+                break;
+            case 263: // Sát thương cuối +#%
+                this.tlFinalDame += io.param;
+                break;
+            case 156: // Cộng dồn 1% SĐ khi chỉ dùng chiêu đấm, tối đa #%
+                this.maxPunchStack += io.param;
+                break;
+            case 157: // Giảm #% mọi sát thương khi KI dưới 20%
+                this.tlDefLowKi += io.param;
+                break;
+            case 178: // KI+#%/10s
+                this.tlKiHoi10s += io.param;
+                break;
+            case 188: // Đệ tử chưởng kamejoko +#% ST
+                this.tlPetKame += io.param;
+                break;
+            case 189: // Đệ tử chưởng antomic +#% ST
+                this.tlPetAntomic += io.param;
+                break;
+            case 190: // Đệ tử chưởng masenko +#% ST
+                this.tlPetMasenko += io.param;
+                break;
+            case 191: // Né chí mạng+#%
+                this.tlNeCrit += io.param;
+                break;
+            case 192: // +#% Chí mạng
+                this.tlCritAdd += io.param;
+                break;
+            case 198: // Giảm #% ST từ Trái Đất
+                this.tlDefTD += io.param;
+                break;
+            case 199: // Giảm #% ST từ Namếc
+                this.tlDefNM += io.param;
+                break;
+            case 200: // Giảm #% ST từ Xayda
+                this.tlDefXD += io.param;
+                break;
+            case 201: // Tấn công+#% gần 2 thành viên bang
+                this.tlClanDameAura += io.param;
+                break;
+            case 202: // HP+#% gần 2 thành viên bang
+                this.tlClanHpAura += io.param;
+                break;
+            case 203: // KI+#% gần 2 thành viên bang
+                this.tlClanKiAura += io.param;
+                break;
+            case 204: // Tấn công+#% lên Boss
+                this.tlDameBoss += io.param;
+                break;
+            case 221: // Phục hồi #% HP và KI mỗi 30s cho bản thân và đồng bang
+                this.tlHoiHpKiClan30s += io.param;
+                break;
+            case 249: // Hắc hóa: +#% HP cho người chơi xung quanh
+                this.tlHacHoaHp += io.param;
+                break;
+            case 145:
+                if (countNearbySameOptionDiffCostume(145, 300) >= 1) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                }
+                break;
+            case 146:
+                if (countNearbySameOptionDiffCostume(146, 300) >= 2) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 30);
+                }
+                break;
+            case 151:
+                if (countNearbySameOptionDiffCostume(151, 300) >= 1) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                }
+                break;
+            case 152:
+                if (countNearbySameOptionDiffCostume(152, 300) >= 2) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 30);
+                }
+                break;
+            case 176:
+                if (countNearbySameOptionDiffCostume(176, 300) >= 4) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 20);
+                }
+                break;
+            case 177:
+                if (countNearbySameOptionDiffCostume(177, 300) >= 1) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, 2);
+                }
+                break;
+            case 179: {
+                int n = countNearbySameOptionDiffCostume(179, 300);
+                if (n > 0) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, Math.min(n * 2, 10));
+                }
+                break;
+            }
+            case 180:
+            case 184:
+            case 193:
+            case 194:
+            case 195:
+            case 196:
+            case 205:
+                if (countNearbySameOptionDiffCostume(io.optionTemplate.id, 300) >= 1) {
+                    this.tlSexyDame = Math.max(this.tlSexyDame, io.param);
                 }
                 break;
             case 147: //+#% sức đánh
                 this.tlDame.add(io.param);
                 break;
-            case 156: //Giảm 50% sức đánh, HP, KI và +#% SM, TN, vàng từ quái
+            case 155: //Giảm 50% sức đánh, HP, KI và +#% SM, TN, vàng từ quái
                 this.tlSubSD += 50;
                 this.tlTNSM.add(io.param);
                 this.tlGold += io.param;
@@ -799,6 +1040,13 @@ public class NPoint {
         // Xử lý set worldcup
         if (this.player.setClothes.worldcup == 2) {
             hpMax += (hpMax * 10 / 100L);
+        }
+        int hacHoa = getNearbyOptionSum(249, 200);
+        if (hacHoa > 0) {
+            hpMax += (hpMax * hacHoa / 100L);
+        }
+        if (this.tlClanHpAura > 0 && countNearbyClanMembers(300) >= 2) {
+            hpMax += (hpMax * this.tlClanHpAura / 100L);
         }
 
         // Xử lý rồng xương
@@ -1019,6 +1267,9 @@ public class NPoint {
             }
         }
 
+        if (this.tlClanKiAura > 0 && countNearbyClanMembers(300) >= 2) {
+            mpMax += (mpMax * this.tlClanKiAura / 100L);
+        }
         if (mpMax < 0) {
             mpMax = 0;
         }
@@ -1132,9 +1383,32 @@ public class NPoint {
             dame += (dame * RewardBlackBall.R1S_2 / 100L);
         }
 
+        if (this.tlClanDameAura > 0 && countNearbyClanMembers(300) >= 2) {
+            dame += (dame * this.tlClanDameAura / 100L);
+        }
         // Xử lý set worldcup
         if (this.player.setClothes.worldcup == 2) {
             dame += (dame * 10 / 100L);
+        }
+        // Set Thần hủy diệt Champa (option 254-257)
+        if (this.player.setClothes.champa >= 5) {
+            this.tlDameBoss += 50;
+            this.tlSDCM += 25;
+        } else if (this.player.setClothes.champa >= 4) {
+            this.tlDameBoss += 30;
+        } else if (this.player.setClothes.champa >= 2) {
+            this.tlDameBoss += 15;
+        }
+        // Set Thần hủy diệt Beerus (option 265-268)
+        if (this.player.setClothes.beerus >= 5) {
+            dame += (dame * 50L / 100L);
+            this.tlSDCM += 50;
+        } else if (this.player.setClothes.beerus >= 4) {
+            dame += (dame * 30L / 100L);
+            this.tlSDCM += 30;
+        } else if (this.player.setClothes.beerus >= 2) {
+            dame += (dame * 15L / 100L);
+            this.tlSDCM += 15;
         }
 
         // Xử lý gogeta
@@ -1185,9 +1459,8 @@ public class NPoint {
             }
         }
 
-        dame += (dame * tlSexyDame / 100L);
-
-        //Sức đánh đẹp
+        // Sức đánh đẹp / cute / cool (117, 226, 250): bản thân + người xung quanh <= 200
+        this.tlSexyDame = Math.max(this.tlSexyDame, getNearbyOptionMax(200, 117, 226, 250));
         dame += (dame * tlSexyDame / 100L);
 
         // Xử lý giảm dame
@@ -1268,6 +1541,29 @@ public class NPoint {
         this.tlTNSM.clear();
         this.tlDameAttMob.clear();
         this.tlGold = 0;
+        this.tlMayMan = 0;
+        this.tlFinalDame = 0;
+        this.tlDameBoss = 0;
+        this.tlHpHoi10s = 0;
+        this.tlGiamSatThuongAura = 0;
+        this.tlWowCrit = 0;
+        this.hasSatThuongChuan = false;
+        this.tlCritAdd = 0;
+        this.tlNeCrit = 0;
+        this.tlDefTD = 0;
+        this.tlDefNM = 0;
+        this.tlDefXD = 0;
+        this.tlPetKame = 0;
+        this.tlPetAntomic = 0;
+        this.tlPetMasenko = 0;
+        this.tlKiHoi10s = 0;
+        this.tlHoiHpKiClan30s = 0;
+        this.tlDefLowKi = 0;
+        this.maxPunchStack = 0;
+        this.tlHacHoaHp = 0;
+        this.tlClanDameAura = 0;
+        this.tlClanHpAura = 0;
+        this.tlClanKiAura = 0;
         this.tlNeDon = 0;
         this.tlNeDonXinbato = 0;
         this.tlBom = 0;
@@ -1343,7 +1639,8 @@ public class NPoint {
             isCrit100 = false;
             isCrit = true;
         } else {
-            isCrit = Util.isTrue(this.crit, ConstRatio.PER100);
+            int wowCrit = Math.max(this.tlWowCrit, getNearbyOptionMax(200, 262));
+            isCrit = Util.isTrue(this.crit + wowCrit + this.tlCritAdd, ConstRatio.PER100);
         }
     }
 
@@ -1532,6 +1829,35 @@ public class NPoint {
             player.effectSkin.lastTimeXChuong = System.currentTimeMillis();
         }
 
+        if (this.maxPunchStack > 0 && skillSelect != null && skillSelect.template != null) {
+            int sid = skillSelect.template.id;
+            if (sid == Skill.DRAGON || sid == Skill.DEMON || sid == Skill.GALICK) {
+                if (this.curPunchStack < this.maxPunchStack) {
+                    this.curPunchStack++;
+                }
+                dameAttack += dameAttack * this.curPunchStack / 100L; // option 156
+            } else {
+                this.curPunchStack = 0;
+            }
+        }
+        if (this.player.isPet && ((Pet) this.player).master != null && ((Pet) this.player).master.nPoint != null
+                && skillSelect != null && skillSelect.template != null) {
+            NPoint mp = ((Pet) this.player).master.nPoint;
+            int sid = skillSelect.template.id;
+            if (sid == Skill.KAMEJOKO && mp.tlPetKame > 0) {
+                dameAttack += dameAttack * mp.tlPetKame / 100L; // option 188
+            } else if (sid == Skill.ANTOMIC && mp.tlPetAntomic > 0) {
+                dameAttack += dameAttack * mp.tlPetAntomic / 100L; // option 189
+            } else if (sid == Skill.MASENKO && mp.tlPetMasenko > 0) {
+                dameAttack += dameAttack * mp.tlPetMasenko / 100L; // option 190
+            }
+        }
+        if (this.hasSatThuongChuan && dameAttack > 0) {
+            dameAttack += dameAttack * Util.nextInt(5, 10) / 100L; // option 261
+        }
+        if (this.tlFinalDame > 0 && dameAttack > 0) {
+            dameAttack += dameAttack * this.tlFinalDame / 100L; // option 263
+        }
         if (dameAttack < 0) {
             dameAttack = 0;
         }
@@ -1643,6 +1969,11 @@ public class NPoint {
                 }
             }
             tiemNang *= Manager.RATE_EXP_SERVER;
+            tiemNang *= nro.models.event.CayThongNoel.getExpMultiplier();
+            // Noel 2026: X2 TNSM khi trang bị vật phẩm chống lạnh (option 106)
+            if (EventManager.isEventActive("CHRISTMAS") && this.isKhongLanh) {
+                tiemNang *= 2L;
+            }
             tiemNang = calSubTNSM(tiemNang);
             if (tiemNang <= 0) {
                 tiemNang = 1;
@@ -1680,9 +2011,106 @@ public class NPoint {
         return this.tlHutMp;
     }
 
+    private int countNearbyClanMembers(int range) {
+        if (this.player == null || this.player.zone == null || this.player.clan == null) {
+            return 0;
+        }
+        int count = 0;
+        for (Player pl : this.player.zone.getNotBosses()) {
+            if (pl != null && !pl.equals(this.player) && !pl.isDie()
+                    && pl.clan != null && pl.clan.id == this.player.clan.id
+                    && Util.getDistance(this.player, pl) <= range) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int countNearbySameOptionDiffCostume(int optId, int range) {
+        if (this.player == null || this.player.zone == null || this.player.inventory == null
+                || this.player.inventory.itemsBody.size() <= 5) {
+            return 0;
+        }
+        Item myCt = this.player.inventory.itemsBody.get(5);
+        int myCtId = myCt != null && myCt.isNotNullItem() ? myCt.template.id : -1;
+        int count = 0;
+        for (Player pl : this.player.zone.getNotBosses()) {
+            if (pl == null || pl.equals(this.player) || pl.isDie()
+                    || pl.inventory == null || pl.inventory.itemsBody.size() <= 5
+                    || Util.getDistance(this.player, pl) > range) {
+                continue;
+            }
+            Item otherCt = pl.inventory.itemsBody.get(5);
+            if (otherCt != null && otherCt.isNotNullItem() && otherCt.template.id != myCtId) {
+                for (Item.ItemOption op : otherCt.itemOptions) {
+                    if (op.optionTemplate.id == optId) {
+                        count++;
+                        break;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    private int getNearbyOptionSum(int optId, int range) {
+        if (this.player == null || this.player.zone == null) {
+            return 0;
+        }
+        int sum = 0;
+        for (Player pl : this.player.zone.getNotBosses()) {
+            if (pl == null || pl.isDie() || pl.inventory == null
+                    || (!pl.equals(this.player) && Util.getDistance(this.player, pl) > range)) {
+                continue;
+            }
+            for (Item it : pl.inventory.itemsBody) {
+                if (it != null && it.isNotNullItem() && it.itemOptions != null) {
+                    for (Item.ItemOption op : it.itemOptions) {
+                        if (op.optionTemplate.id == optId) {
+                            sum += op.param;
+                        }
+                    }
+                }
+            }
+        }
+        return sum;
+    }
+
+    private int getNearbyOptionMax(int range, int... optIds) {
+        if (this.player == null || this.player.zone == null) {
+            return 0;
+        }
+        int max = 0;
+        for (Player pl : this.player.zone.getNotBosses()) {
+            if (pl == null || pl.isDie() || pl.inventory == null
+                    || (!pl.equals(this.player) && Util.getDistance(this.player, pl) > range)) {
+                continue;
+            }
+            for (Item it : pl.inventory.itemsBody) {
+                if (it != null && it.isNotNullItem() && it.itemOptions != null) {
+                    for (Item.ItemOption op : it.itemOptions) {
+                        for (int id : optIds) {
+                            if (op.optionTemplate.id == id && op.param > max) {
+                                max = op.param;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return max;
+    }
+
     public long subDameInjureWithDeff(long dame) {
         long def = this.def;
         dame -= def;
+        int ngauDef = Math.max(this.tlGiamSatThuongAura, getNearbyOptionMax(200, 259));
+        if (ngauDef > 0 && dame > 0) {
+            dame -= dame * Math.min(ngauDef, 80) / 100L; // option 259
+        }
+        if (this.tlDefLowKi > 0 && dame > 0 && getCurrPercentMP() < 20) {
+            dame -= dame * Math.min(this.tlDefLowKi, 80) / 100L; // option 157
+        }
         if (dame < 0) {
             dame = 1;
         }

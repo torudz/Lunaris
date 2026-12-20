@@ -160,7 +160,7 @@ public class BossManager implements Runnable {
         this.createBoss(BossID.AN_TROM, 5);
         this.createBoss(BossID.O_DO1, 5);
         this.createBoss(BossID.BABY, 2);
-        this.createBoss(BossID.MAT_TROI, 20);
+        // MAT_TROI đã chuyển sang sự kiện SUMMER (Summer.java)
 
     }
 
@@ -385,7 +385,7 @@ public class BossManager implements Runnable {
         if (!player.isAdmin()) {
             return;
         }
-        player.idMark.setMenuType(3);
+        player.idMark.setMenuType(this == BrolyManager.gI() ? 5 : 3);
         Message msg;
         try {
             msg = new Message(-96);
@@ -418,6 +418,65 @@ public class BossManager implements Runnable {
             msg.cleanup();
         } catch (Exception e) {
         }
+    }
+
+    public List<Boss> getEventBosses() {
+        List<Boss> eventBosses = new ArrayList<>();
+        eventBosses.addAll(ChristmasEventManager.gI().getBosses());
+        eventBosses.addAll(HalloweenEventManager.gI().getBosses());
+        eventBosses.addAll(HungVuongEventManager.gI().getBosses());
+        eventBosses.addAll(LunarNewYearEventManager.gI().getBosses());
+        eventBosses.addAll(TrungThuEventManager.gI().getBosses());
+        for (Boss b : this.bosses) {
+            if (!eventBosses.contains(b) && isEventBossId(b.id)) {
+                eventBosses.add(b);
+            }
+        }
+        return eventBosses;
+    }
+
+    public void showListEventBoss(Player player) {
+        if (!player.isAdmin()) {
+            return;
+        }
+        List<Boss> eventBosses = getEventBosses();
+        player.idMark.setMenuType(4);
+        Message msg;
+        try {
+            msg = new Message(-96);
+            msg.writer().writeByte(0);
+            msg.writer().writeUTF("Boss Sự Kiện");
+            msg.writer().writeByte(eventBosses.size());
+            for (int i = 0; i < eventBosses.size(); i++) {
+                Boss boss = eventBosses.get(i);
+                msg.writer().writeInt(i);
+                msg.writer().writeInt(i);
+                msg.writer().writeShort(boss.data[0].getOutfit()[0]);
+                if (player.getSession().version >= 214) {
+                    msg.writer().writeShort(-1);
+                }
+                msg.writer().writeShort(boss.data[0].getOutfit()[1]);
+                msg.writer().writeShort(boss.data[0].getOutfit()[2]);
+                msg.writer().writeUTF(boss.data[0].getName());
+                if (boss.zone != null) {
+                    msg.writer().writeUTF(boss.bossStatus.toString());
+                    msg.writer().writeUTF(boss.zone.map.mapName + "(" + boss.zone.map.mapId + ") khu " + boss.zone.zoneId);
+                } else {
+                    msg.writer().writeUTF(boss.bossStatus.toString());
+                    msg.writer().writeUTF("=))");
+                }
+            }
+            player.sendMessage(msg);
+            msg.cleanup();
+        } catch (Exception e) {
+        }
+    }
+
+    private boolean isEventBossId(long id) {
+        return id == BossID.ONG_GIA_NOEL || id == BossID.MAT_TROI
+                || id == BossID.BIMA || id == BossID.MATROI || id == BossID.DOI
+                || id == BossID.THUY_TINH || id == BossID.LAN_CON
+                || id == BossID.KHIDOT || id == BossID.NGUYETTHAN;
     }
 
     public Boss getBossById(int bossId) {

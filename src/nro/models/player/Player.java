@@ -152,6 +152,7 @@ public class Player implements Runnable {
 
     public int typeChibi;
     public long lastTimeChibi;
+    public int timeNextChibi;
     public long lastTimeUpdateChibi;
 
     public String captcha = "";
@@ -483,11 +484,17 @@ public class Player implements Runnable {
                     if (this.nPoint.timeXinbatoBuff + 10_000 < System.currentTimeMillis()) {
                         this.nPoint.tlNeDonBuffXinbato = 0;
                     }
-                    if (this.isPl() && !this.isBot && !this.isDie() && this.effectSkill != null && !this.effectSkill.isChibi && Util.canDoWithTime(lastTimeChibi, 1000)) {
-                        if (Util.isTrue(20, 100) && !MapService.gI().isMapBlackBallWar(this.zone.map.mapId)) {
-                            EffectSkillService.gI().setChibi(this, 600000);
+                    if (this.isPl() && !this.isBot && !this.isDie() && this.effectSkill != null && !this.effectSkill.isChibi) {
+                        if (timeNextChibi == 0) {
+                            lastTimeChibi = System.currentTimeMillis();
+                            timeNextChibi = Util.nextInt(300_000, 1_800_000);
+                        } else if (Util.canDoWithTime(lastTimeChibi, timeNextChibi)) {
+                            if (!MapService.gI().isMapBlackBallWar(this.zone.map.mapId)) {
+                                EffectSkillService.gI().setChibi(this, 600000);
+                            }
+                            lastTimeChibi = System.currentTimeMillis();
+                            timeNextChibi = Util.nextInt(300_000, 1_800_000);
                         }
-                        lastTimeChibi = System.currentTimeMillis();
                     }
                     if (this.isPl() && !this.isBot && !this.isDie() && this.effectSkill != null && this.effectSkill.isChibi && Util.canDoWithTime(lastTimeUpdateChibi, 1000)) {
                         if (this.typeChibi == 1) {

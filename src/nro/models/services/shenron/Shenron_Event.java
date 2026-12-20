@@ -49,11 +49,22 @@ public class Shenron_Event {
     public static int timeResummonShenron = 60000;
     public static int timeShenronWait = 60000;
 
+    private static final short NOEL_BACK_ITEM_ID = 822; // Cây thông (type 11) có sẵn trong DB
+    private static final long WISH_6_MIN_POWER = 60_000_000_000L;
+    private static final int WISH_6_MIN_WISHES = 20;
+    private static final int WISH_6_RUBY_REWARD = 1200;
+
     public static final String SHENRONEVENT_SAY
-            = "Ta sẽ ban cho người 1 điều ước, ngươi có 5 phút, hãy chọn đi:\n1) Đổi skill 3, 4 đệ tử (có thể trùng skill trước đó).\n2) Thay đổi nội tại.\n3) Cải trang siêu thần HSD 90 ngày.\n4) Cải trang Black Gohan Rose HSD 90 ngày.";
+            = "Ta sẽ ban cho ngươi 1 điều ước, ngươi có 5 phút, hãy chọn đi:\n"
+            + "1) Đổi skill 3, 4 đệ tử (có thể trùng skill trước đó).\n"
+            + "2) Thay đổi nội tại sư phụ (yêu cầu 10 tỷ SM).\n"
+            + "3) Cải trang Siêu Thần (HSD 90 ngày).\n"
+            + "4) Cải trang Black Gohan Rose (HSD 90 ngày).\n"
+            + "5) Đeo lưng Cây thông (HSD 15-30 ngày, cơ hội vĩnh viễn).\n"
+            + "6) Nhận ngay 1.200 Ngọc Hồng (60 tỷ SM, trên 20 bộ, 1 lần).";
 
     public static final String[] SHENRON_WISHES
-            = new String[]{"Điều ước 1", "Điều ước 2", "Điều ước 3", "Điều ước 4"};
+            = new String[]{"Điều ước 1", "Điều ước 2", "Điều ước 3", "Điều ước 4", "Điều ước 5", "Điều ước 6"};
 
     public boolean shenronLeave;
 
@@ -95,6 +106,9 @@ public class Shenron_Event {
     }
 
     public void showConfirmShenron(byte select) {
+        if (select < 0 || select >= SHENRON_WISHES.length) {
+            return;
+        }
         this.select = select;
         String wish = null;
         switch (player.idMark.getShenronType()) {
@@ -171,6 +185,7 @@ public class Shenron_Event {
                             avtVip.itemOptions.add(new Item.ItemOption(47, 400));
                             avtVip.itemOptions.add(new Item.ItemOption(108, 30));
                             avtVip.itemOptions.add(new Item.ItemOption(33, 1));
+                            avtVip.itemOptions.add(new Item.ItemOption(30, 0));
                             avtVip.itemOptions.add(new Item.ItemOption(93, 90));
                             InventoryService.gI().addItemBag(player, avtVip);
                             InventoryService.gI().sendItemBags(player);
@@ -189,6 +204,7 @@ public class Shenron_Event {
                             avtVip.itemOptions.add(new Item.ItemOption(14, 3));
                             avtVip.itemOptions.add(new Item.ItemOption(103, 19));
                             avtVip.itemOptions.add(new Item.ItemOption(80, 10));
+                            avtVip.itemOptions.add(new Item.ItemOption(30, 0));
                             avtVip.itemOptions.add(new Item.ItemOption(93, 90));
                             InventoryService.gI().addItemBag(player, avtVip);
                             InventoryService.gI().sendItemBags(player);
@@ -198,23 +214,45 @@ public class Shenron_Event {
                             return;
                         }
                         break;
-                    case 4:// Tăng hp, ki, sd
-                        int timeRX = player.itemTime.timeRX / 1000 + 1800;
-                        int maxTimeInSeconds = 32767;
-                        if (timeRX >= maxTimeInSeconds) {
-                            Service.gI().sendThongBao(player, "Ước ít thôi con :v");
+                    case 4: // Đeo Lưng Kẹo Noel (HSD 15-30 ngày, có cơ hội vĩnh viễn)
+                        if (InventoryService.gI().getCountEmptyBag(player) > 0) {
+                            Item backNoel = ItemService.gI().createNewItem(NOEL_BACK_ITEM_ID);
+                            backNoel.itemOptions.add(new Item.ItemOption(50, Util.nextInt(10, 18)));
+                            backNoel.itemOptions.add(new Item.ItemOption(77, Util.nextInt(10, 18)));
+                            backNoel.itemOptions.add(new Item.ItemOption(103, Util.nextInt(10, 18)));
+                            backNoel.itemOptions.add(new Item.ItemOption(30, 0));
+                            if (!Util.isTrue(10, 100)) {
+                                backNoel.itemOptions.add(new Item.ItemOption(93, Util.nextInt(15, 30)));
+                            }
+                            InventoryService.gI().addItemBag(player, backNoel);
+                            InventoryService.gI().sendItemBags(player);
+                            Service.gI().sendThongBao(player, "Bạn nhận được " + backNoel.template.name + "!");
+                        } else {
+                            Service.gI().sendThongBao(player, "Hành trang đã đầy");
+                            reSummonShenron();
+                            return;
+                        }
+                        break;
+                    case 5: // 1.200 Ngọc Hồng (60 tỷ SM, > 20 bộ, 1 lần duy nhất)
+                        if (player.itemEvent.receivedNoelWish6Ruby) {
+                            Service.gI().sendThongBao(player, "Bạn đã nhận phần thưởng này rồi!");
                             sendBlackGokuhesShenron();
                             return;
                         }
-                        player.itemTime.isUseRX = true;
-                        player.itemTime.timeRX = timeRX * 1000;
-                        player.itemTime.lastTimeUseRX = System.currentTimeMillis();
-                        ItemTimeService.gI().sendItemTime(player, 6581, timeRX);
-                        player.nPoint.calPoint();
-                        player.nPoint.setHp((int) player.nPoint.hpMax);
-                        player.nPoint.setMp((int) player.nPoint.mpMax);
-                        Service.gI().point(player);
-                        Service.gI().Send_Info_NV(player);
+                        if (player.nPoint.power < WISH_6_MIN_POWER) {
+                            Service.gI().sendThongBao(player, "Cần đạt từ 60 tỷ sức mạnh để nhận điều ước này!");
+                            sendBlackGokuhesShenron();
+                            return;
+                        }
+                        if (player.itemEvent.noelWishCount <= WISH_6_MIN_WISHES) {
+                            Service.gI().sendThongBao(player, "Bạn cần ước trên 20 bộ Ngọc Rồng Băng (hiện tại: " + player.itemEvent.noelWishCount + ")!");
+                            sendBlackGokuhesShenron();
+                            return;
+                        }
+                        player.itemEvent.markWish6RubyReceived();
+                        player.inventory.ruby += WISH_6_RUBY_REWARD;
+                        Service.gI().sendMoney(player);
+                        Service.gI().sendThongBao(player, "Chúc mừng! Bạn nhận được " + WISH_6_RUBY_REWARD + " Ngọc Hồng!");
                         break;
                     case 99: //quần đang đeo lên 1 cấp
                         Item item = this.player.inventory.itemsBody.get(1);
@@ -251,6 +289,9 @@ public class Shenron_Event {
                         }
                 }
                 break;
+        }
+        if (player != null && player.itemEvent != null) {
+            player.itemEvent.recordWishDone();
         }
         shenronLeave();
     }

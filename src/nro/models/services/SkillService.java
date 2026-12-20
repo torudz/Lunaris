@@ -675,13 +675,14 @@ public class SkillService {
                                     EffectSkillService.gI().setStartHuytSao(pl, tileHP);
                                     EffectSkillService.gI().sendEffectPlayer(pl, pl, EffectSkillService.TURN_ON_EFFECT, EffectSkillService.HUYT_SAO_EFFECT);
                                     pl.nPoint.calPoint();
-                                    pl.nPoint.setHp((int) pl.nPoint.hp + ((int) pl.nPoint.hp * tileHP / 100));
+                                    pl.nPoint.setHp(pl.nPoint.hp + (pl.nPoint.hp * tileHP / 100));
                                     Service.gI().point(pl);
                                     Service.gI().Send_Info_NV(pl);
                                     ItemTimeService.gI().sendItemTime(pl, 3781, 30);
                                     PlayerService.gI().sendInfoHpMp(pl);
                                 } else if (!pl.isBoss && pl.gender == ConstPlayer.NAMEC && player.cFlag == pl.cFlag) {
-                                    pl.nPoint.setHP((int) pl.nPoint.hp - (((int) pl.nPoint.hpMax * 10 / 100) < pl.nPoint.hp ? ((int) pl.nPoint.hpMax * 10 / 100) : 0));
+                                    long tenPct = pl.nPoint.hpMax * 10L / 100;
+                                    pl.nPoint.setHP(pl.nPoint.hp - (tenPct < pl.nPoint.hp ? tenPct : 0));
                                     Service.gI().point(pl);
                                     Service.gI().Send_Info_NV(pl);
                                 }
@@ -695,7 +696,7 @@ public class SkillService {
                                 EffectSkillService.gI().setStartHuytSao(pl, tileHP);
                                 EffectSkillService.gI().sendEffectPlayer(pl, pl, EffectSkillService.TURN_ON_EFFECT, EffectSkillService.HUYT_SAO_EFFECT);
                                 pl.nPoint.calPoint();
-                                pl.nPoint.setHp((int) pl.nPoint.hp + ((int) pl.nPoint.hp * tileHP / 100));
+                                pl.nPoint.setHp(pl.nPoint.hp + (pl.nPoint.hp * tileHP / 100));
                                 Service.gI().point(pl);
                                 Service.gI().Send_Info_NV(pl);
                                 ItemTimeService.gI().sendItemTime(pl, 3781, 30);
@@ -706,7 +707,7 @@ public class SkillService {
                         EffectSkillService.gI().setStartHuytSao(player, tileHP);
                         EffectSkillService.gI().sendEffectPlayer(player, player, EffectSkillService.TURN_ON_EFFECT, EffectSkillService.HUYT_SAO_EFFECT);
                         player.nPoint.calPoint();
-                        player.nPoint.setHp((int) player.nPoint.hp + ((int) player.nPoint.hp * tileHP / 100));
+                        player.nPoint.setHp(player.nPoint.hp + (player.nPoint.hp * tileHP / 100));
                         Service.gI().point(player);
                         Service.gI().Send_Info_NV(player);
                         ItemTimeService.gI().sendItemTime(player, 3781, 30);
@@ -812,9 +813,9 @@ public class SkillService {
                         msg.writer().writeByte(0); //read continue
                         Service.gI().sendMessAllPlayerInMap(pl, msg);
                         boolean isDie = pl.isDie();
-                        player.nPoint.setHP(player.nPoint.getHP() + ((int) player.nPoint.hpMax * percentTriThuong / 100));
-                        pl.nPoint.setHP(pl.nPoint.getHP() + ((int) pl.nPoint.hpMax * percentTriThuong / 100));
-                        pl.nPoint.setMP(pl.nPoint.getMP() + ((int) pl.nPoint.mpMax * percentTriThuong / 100));
+                        player.nPoint.setHP(player.nPoint.getHP() + (player.nPoint.hpMax * percentTriThuong / 100));
+                        pl.nPoint.setHP(pl.nPoint.getHP() + (pl.nPoint.hpMax * percentTriThuong / 100));
+                        pl.nPoint.setMP(pl.nPoint.getMP() + (pl.nPoint.mpMax * percentTriThuong / 100));
                         if (isDie) {
                             AchievementService.gI().checkDoneTask(pl, ConstAchievement.CHAM_SOC_DAC_BIET);
                             Service.gI().chat(pl, "Cảm ơn " + player.name + " đã hồi sinh mình");
@@ -910,6 +911,20 @@ public class SkillService {
             plAtt.nPoint.isCrit100 = true;
         }
         long dameAttack = plAtt.nPoint.getDameAttack(false);
+        if (plInjure.isBoss && plAtt.nPoint.tlDameBoss > 0 && dameAttack > 0) {
+            dameAttack += dameAttack * plAtt.nPoint.tlDameBoss / 100L; // Set Champa (254-257) + opt 204
+        }
+        if (plInjure.nPoint != null && dameAttack > 0) {
+            if (plAtt.nPoint.isCrit && plInjure.nPoint.tlNeCrit > 0
+                    && Util.isTrue(Math.min(plInjure.nPoint.tlNeCrit, 80), 100)) {
+                dameAttack /= 2; // option 191: né chí mạng
+            }
+            int genderDef = plAtt.gender == 0 ? plInjure.nPoint.tlDefTD
+                    : (plAtt.gender == 1 ? plInjure.nPoint.tlDefNM : plInjure.nPoint.tlDefXD);
+            if (genderDef > 0) {
+                dameAttack -= dameAttack * Math.min(genderDef, 80) / 100L; // option 198-200
+            }
+        }
         if (plAtt.isPl() && plAtt.effectSkin != null && plAtt.effectSkin.isXDame) {
             plAtt.effectSkin.isXDame = false;
             if (plInjure.isBoss) {
@@ -917,7 +932,9 @@ public class SkillService {
             }
         }
         long dameHit = plInjure.injured(plAtt, miss ? 0 : dameAttack, false, false);
-        Service.gI().sendLargeDamageNotify(plAtt, dameHit, plInjure.nPoint.hp);
+        String targetLabel = plInjure.isBoss ? "Boss " + plInjure.name
+                : (plInjure.isPet ? "Đệ tử " + plInjure.name : "Người chơi " + plInjure.name);
+        Service.gI().sendLargeDamageNotify(plAtt, dameHit, plInjure.nPoint.hp, targetLabel);
         if (plAtt.playerSkill == null) {
             return;
         }
@@ -1127,7 +1144,7 @@ public class SkillService {
                     }
                 }
                 case 1 -> {
-                    int mpUse = (int) (player.nPoint.mpMax * player.playerSkill.skillSelect.manaUse / 100);
+                    long mpUse = player.nPoint.mpMax * player.playerSkill.skillSelect.manaUse / 100L;
                     if (player.nPoint.mp >= mpUse) {
                         player.nPoint.setMp(player.nPoint.mp - mpUse);
                     }

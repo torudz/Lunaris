@@ -53,6 +53,9 @@ public class EffectSkin {
     public long lastTimeVoHinh;
     private long lastTimeOdo;
     private long lastTimeXinbato;
+    private long lastTimeHpHoi10s;
+    private long lastTimeHoiClan30s;
+    private long lastTimeAuraChat;
     private long lastTimeltdb;
     private long lastTimeThoBulma;
     private long lastTimeMaPhongBa;
@@ -84,6 +87,9 @@ public class EffectSkin {
         updateVoHinh();
         if (!this.player.isDie() && this.player.zone != null && !MapService.gI().isMapOffline(this.player.zone.map.mapId)) {
             updateOdo();
+            updateHpHoi10s();
+            updateHoiClan30s();
+            updateAuraChat();
             updateXinbato();
             updateThoBulma();
             updateMaPhongBa();
@@ -236,6 +242,133 @@ public class EffectSkin {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private static final String[] TEXT_DEP_117 = {
+        "Đẹp quá không đỡ nổi!", "Ôi trời ơi, tỏa sáng quá!", "Nhìn mà mê luôn á!", "Khí chất ngút trời!"
+    };
+    private static final String[] TEXT_CUTE_226 = {
+        "Cute xỉu luôn rồi!", "Đáng yêu quá chịu không nổi!", "Dễ thương thế này đánh sao nỡ!", "Tim đập thình thịch luôn!"
+    };
+    private static final String[] TEXT_COOL_250 = {
+        "Cool ngầu quá anh ơi!", "Khí chất lạnh lùng thực sự!", "Đứng cạnh thôi đã thấy mạnh!", "Quá chất, quá chiến!"
+    };
+    private static final String[] TEXT_HAC_HOA_249 = {
+        "Ám khí bùng nổ rồi!", "Cảm nhận được sức mạnh hắc ám!", "Năng lượng tràn đầy luôn!", "Hắc hóa rồi, tới công chuyện!"
+    };
+    private static final String[] TEXT_NGAU_259 = {
+        "Ngầu thế ai chơi lại!", "Nhìn thôi đã thấy vững như núi!", "Giáp tinh thần tăng vọt!", "Đứng cạnh thấy an tâm hẳn!"
+    };
+    private static final String[] TEXT_WOW_262 = {
+        "Wow! Hôm nay tay thơm quá!", "Cảm giác sắp nổ chí mạng!", "Mắt sáng rực lên rồi!", "Trời ơi đỉnh quá vậy!"
+    };
+    private static final String[] TEXT_HOI_HP_251 = {
+        "Ấm áp hẳn người!", "Lại khỏe như trâu rồi!", "Hồi sức kịp lúc quá!"
+    };
+    private static final String[] TEXT_HOI_KI_178 = {
+        "KI lại tràn trề rồi!", "Năng lượng dâng trào!", "Sẵn sàng tung chiêu tiếp!"
+    };
+    private static final String[] TEXT_CLAN_221 = {
+        "Có anh em bang đứng cạnh thật đã!", "Tinh thần đồng đội muôn năm!", "Cùng nhau chiến tới bến!"
+    };
+
+    private static String randText(String[] arr) {
+        return arr[Util.nextInt(arr.length)];
+    }
+
+    private void updateHpHoi10s() {
+        if (this.player.nPoint == null) {
+            return;
+        }
+        int hpPct = this.player.nPoint.tlHpHoi10s;
+        int kiPct = this.player.nPoint.tlKiHoi10s;
+        if (hpPct <= 0 && kiPct <= 0) {
+            return;
+        }
+        if (!Util.canDoWithTime(lastTimeHpHoi10s, 10_000)) {
+            return;
+        }
+        this.lastTimeHpHoi10s = System.currentTimeMillis();
+        if (kiPct > 0) {
+            long mpHeal = this.player.nPoint.mpMax * kiPct / 100L;
+            if (mpHeal > 0) {
+                PlayerService.gI().hoiPhuc(this.player, 0, mpHeal); // option 178
+                Service.gI().chat(this.player, randText(TEXT_HOI_KI_178));
+            }
+        }
+        if (hpPct > 0) {
+            for (Player pl : this.player.zone.getPlayers()) {
+                if (pl != null && pl.nPoint != null && !pl.isDie()
+                        && Util.getDistance(this.player, pl) <= 200) {
+                    long heal = pl.nPoint.hpMax * hpPct / 100L;
+                    if (heal > 0) {
+                        PlayerService.gI().hoiPhuc(pl, heal, 0); // option 251
+                        Service.gI().chat(pl, randText(TEXT_HOI_HP_251));
+                    }
+                }
+            }
+        }
+    }
+
+    private void updateHoiClan30s() {
+        if (this.player.nPoint == null || this.player.nPoint.tlHoiHpKiClan30s <= 0) {
+            return;
+        }
+        if (!Util.canDoWithTime(lastTimeHoiClan30s, 30_000)) {
+            return;
+        }
+        this.lastTimeHoiClan30s = System.currentTimeMillis();
+        int pct = this.player.nPoint.tlHoiHpKiClan30s;
+        for (Player pl : this.player.zone.getPlayers()) {
+            boolean sameClan = pl.equals(this.player)
+                    || (this.player.clan != null && pl.clan != null && this.player.clan.id == pl.clan.id);
+            if (pl != null && pl.nPoint != null && !pl.isDie() && sameClan) {
+                long hpHeal = pl.nPoint.hpMax * pct / 100L;
+                long mpHeal = pl.nPoint.mpMax * pct / 100L;
+                if (hpHeal > 0 || mpHeal > 0) {
+                    PlayerService.gI().hoiPhuc(pl, hpHeal, mpHeal); // option 221
+                    Service.gI().chat(pl, randText(TEXT_CLAN_221));
+                }
+            }
+        }
+    }
+
+    private void updateAuraChat() {
+        if (!Util.canDoWithTime(lastTimeAuraChat, 15_000) || this.player.inventory == null) {
+            return;
+        }
+        String[] pool = null;
+        for (Item it : this.player.inventory.itemsBody) {
+            if (it == null || !it.isNotNullItem() || it.itemOptions == null) {
+                continue;
+            }
+            for (ItemOption io : it.itemOptions) {
+                pool = switch (io.optionTemplate.id) {
+                    case 117 -> TEXT_DEP_117;
+                    case 226 -> TEXT_CUTE_226;
+                    case 250 -> TEXT_COOL_250;
+                    case 249 -> TEXT_HAC_HOA_249;
+                    case 259 -> TEXT_NGAU_259;
+                    case 262 -> TEXT_WOW_262;
+                    default -> null;
+                };
+                if (pool != null) {
+                    break;
+                }
+            }
+            if (pool != null) {
+                break;
+            }
+        }
+        if (pool == null) {
+            return;
+        }
+        this.lastTimeAuraChat = System.currentTimeMillis();
+        for (Player pl : this.player.zone.getPlayers()) {
+            if (pl != null && !pl.isDie() && (pl.equals(this.player) || Util.getDistance(this.player, pl) <= 200)) {
+                Service.gI().chat(pl, randText(pool));
+            }
         }
     }
 

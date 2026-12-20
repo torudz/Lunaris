@@ -102,7 +102,7 @@ public class Cui extends Npc {
                             if (boss != null && !boss.isDie() && boss.zone != null && !MapService.gI().isMapPhoBan(boss.zone.map.mapId)) {
                                 if (player.inventory.gold >= COST_FIND_BOSS) {
                                     Zone z = MapService.gI().getMapCanJoin(player, boss.zone.map.mapId, boss.zone.zoneId);
-                                    if (z.getNumOfPlayers() < z.maxPlayer) {
+                                    if (z != null && z.getNumOfPlayers() < z.maxPlayer) {
                                         player.inventory.gold -= COST_FIND_BOSS;
                                         ChangeMapService.gI().changeMap(player, boss.zone, boss.location.x, boss.location.y);
                                         Service.gI().sendMoney(player);
@@ -129,7 +129,7 @@ public class Cui extends Npc {
                             if (boss != null && !boss.isDie() && boss.zone != null && !MapService.gI().isMapPhoBan(boss.zone.map.mapId)) {
                                 if (player.inventory.gold >= COST_FIND_BOSS) {
                                     Zone z = MapService.gI().getMapCanJoin(player, boss.zone.map.mapId, boss.zone.zoneId);
-                                    if (z.getNumOfPlayers() < z.maxPlayer) {
+                                    if (z != null && z.getNumOfPlayers() < z.maxPlayer) {
                                         player.inventory.gold -= COST_FIND_BOSS;
                                         ChangeMapService.gI().changeMap(player, boss.zone, boss.location.x, boss.location.y);
                                         Service.gI().sendMoney(player);
@@ -156,7 +156,7 @@ public class Cui extends Npc {
                             if (boss != null && !boss.isDie() && boss.zone != null && !MapService.gI().isMapPhoBan(boss.zone.map.mapId)) {
                                 if (player.inventory.gold >= COST_FIND_BOSS) {
                                     Zone z = MapService.gI().getMapCanJoin(player, boss.zone.map.mapId, boss.zone.zoneId);
-                                    if (z.getNumOfPlayers() < z.maxPlayer) {
+                                    if (z != null && z.getNumOfPlayers() < z.maxPlayer) {
                                         player.inventory.gold -= COST_FIND_BOSS;
                                         ChangeMapService.gI().changeMap(player, boss.zone, boss.location.x, boss.location.y);
                                         Service.gI().sendMoney(player);

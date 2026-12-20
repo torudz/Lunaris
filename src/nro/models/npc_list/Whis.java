@@ -206,6 +206,7 @@ public class Whis extends Npc {
             InventoryService.gI().subQuantityItemsBag(player, sach, usedBk);
             player.inventory.gold -= 10_000_000;
             player.inventory.gem -= 99;
+            Service.gI().sendMoney(player);
             InventoryService.gI().sendItemBags(player);
 
         } catch (IOException e) {
@@ -230,6 +231,7 @@ public class Whis extends Npc {
             InventoryService.gI().subQuantityItemsBag(player, sach, usedBk);
             player.inventory.gold -= 10_000_000;
             player.inventory.gem -= 99;
+            Service.gI().sendMoney(player);
             InventoryService.gI().sendItemBags(player);
 
         } catch (IOException e) {

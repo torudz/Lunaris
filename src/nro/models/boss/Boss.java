@@ -18,6 +18,9 @@ import nro.models.boss.Boss_Manager.BossManager;
 import nro.models.consts.AppearType;
 import nro.models.consts.BossStatus;
 import nro.models.consts.BossType;
+import nro.models.event.EventManager;
+import nro.models.item.Item;
+import nro.models.map.ItemMap;
 import nro.models.consts.ConstPlayer;
 import static nro.models.consts.BossStatus.ACTIVE;
 import static nro.models.consts.BossStatus.AFK;
@@ -637,14 +640,52 @@ public class Boss extends Player implements IBoss {
                 || !MapService.gI().isMapBanDoKhoBau(this.zone.map.mapId))) {
             if (!plKill.isBot) {
                 reward(plKill);
+                dropNoelDragonBall(plKill);
             }
             ServerNotify.gI().notify(plKill.name + ": Đã tiêu diệt được " + this.name + " mọi người đều ngưỡng mộ.");
             this.changeStatus(BossStatus.DIE);
         } else {
             if (plKill != null && !plKill.isBot) {
                 reward(plKill);
+                dropNoelDragonBall(plKill);
             }
             this.changeStatus(BossStatus.DIE);
+        }
+    }
+
+    private ItemMap createNoelDragonBall(int itemId, int x, int y, long playerId) {
+        ItemMap it = new ItemMap(this.zone, itemId, 1, x, y, playerId);
+        it.options.add(new Item.ItemOption(30, 0));
+        it.options.add(new Item.ItemOption(87, 0));
+        return it;
+    }
+
+    private void dropNoelDragonBall(Player plKill) {
+        if (!EventManager.isEventActive("CHRISTMAS") || plKill == null || plKill.itemEvent == null || this.zone == null) {
+            return;
+        }
+        int x = this.location.x;
+        int y = this.zone.map.yPhysicInTop(x, this.location.y - 24);
+        int bossId = (int) this.id;
+        // 1 sao (925): Cumber / Xên, tối đa 5 viên/ngày (Boss Chilled chưa có trong source)
+        if ((bossId == BossID.CUMBER || bossId == BossID.XEN_BO_HUNG
+                || (bossId >= BossID.XEN_CON_7 && bossId <= BossID.XEN_CON_1))
+                && plKill.itemEvent.canUseNoelDaily("NRB_1S_BOSS", 5)) {
+            Service.gI().dropItemMap(this.zone, createNoelDragonBall(925, x, y, plKill.id));
+        }
+        // 2-3 sao (926-927): KuKu, Mập Đầu Đinh, Rambo, tối đa 5 viên/ngày
+        if ((bossId == BossID.KUKU || bossId == BossID.MAP_DAU_DINH || bossId == BossID.RAMBO)
+                && plKill.itemEvent.canUseNoelDaily("NRB_23S_NAPPA", 5)) {
+            Service.gI().dropItemMap(this.zone, createNoelDragonBall(Util.nextInt(926, 927), x, y, plKill.id));
+        }
+        // 2 sao (926): Ăn Trộm, Ở Dơ, Sói Héc Quyn, tối đa 10 viên/ngày
+        if ((bossId == BossID.AN_TROM || bossId == BossID.O_DO || bossId == BossID.SOI_HEC_QUYN)
+                && plKill.itemEvent.canUseNoelDaily("NRB_2S_MINI", 10)) {
+            Service.gI().dropItemMap(this.zone, createNoelDragonBall(926, x, y, plKill.id));
+        }
+        // 4 sao (928): tiêu diệt Boss, tối đa 12 viên/ngày
+        if (plKill.itemEvent.canUseNoelDaily("NRB_4S", 12)) {
+            Service.gI().dropItemMap(this.zone, createNoelDragonBall(928, x, y, plKill.id));
         }
     }
 

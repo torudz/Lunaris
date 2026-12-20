@@ -1,6 +1,7 @@
 package nro.models.services.shenron;
 
 import nro.models.consts.ConstNpc;
+import nro.models.event.EventManager;
 import nro.models.services.shenron.Shenron_Event;
 import nro.models.item.Item;
 import nro.models.player.Player;
@@ -51,6 +52,14 @@ public class Shenron_Service {
                     return;
                 }
 
+                if (!EventManager.isEventActive("CHRISTMAS")) {
+                    Service.gI().sendThongBao(player, "Sự kiện Giáng Sinh hiện không mở!");
+                    return;
+                }
+                if (player.itemEvent != null && !player.itemEvent.canUseNoelDaily("SHENRON_SUMMON", 30)) {
+                    Service.gI().sendThongBao(player, "Bạn đã triệu hồi Rồng Thần Băng tối đa 30 lần hôm nay!");
+                    return;
+                }
                 if (Util.canDoWithTime(player.lastTimeShenronAppeared, Shenron_Event.timeResummonShenron)) {
                     for (int i = NGOC_RONG_1_SAO; i <= NGOC_RONG_7_SAO; i++) {
                         try {

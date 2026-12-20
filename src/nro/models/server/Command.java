@@ -55,6 +55,8 @@ public class Command {
     private void initAdminCommands() {
         adminCommands.put("item", player -> Input.gI().createFormGiveItem(player));
         adminCommands.put("brl", player -> BrolyManager.gI().showListBoss(player));
+        adminCommands.put("broly", player -> BrolyManager.gI().showListBoss(player));
+        adminCommands.put("bosssk", player -> nro.models.boss.Boss_Manager.BossManager.gI().showListEventBoss(player));
         adminCommands.put("getitem", player -> Input.gI().createFormGetItem(player));
         adminCommands.put("hs", player -> Service.gI().releaseCooldownSkill(player));
         adminCommands.put("d", player -> Service.gI().setPos(player, player.location.x, player.location.y + 10));
@@ -63,7 +65,9 @@ public class Command {
                 + "\nClients: " + Client.gI().getPlayers().size()
                 + "\n Sessions: " + SessionManager.gI().getNumSession()
                 + "\nThreads: " + Thread.activeCount()
-                + " luồng" + "\n" + SystemMetrics.ToString(),
+                + " luồng"
+                + "\nSự kiện: " + nro.models.event.EventManager.getActiveTimedEventsInfo()
+                + "\n" + SystemMetrics.ToString(),
                 "Ngọc rồng", "Đệ tử", "Bảo trì", "Tìm kiếm\nngười chơi", "Boss", "Đóng"));
     }
 

@@ -294,17 +294,24 @@ public class MapService {
 
     public Zone getZone(int mapId) {
         Map map = getMapById(mapId);
-        if (map == null) {
+        if (map == null || map.zones == null || map.zones.isEmpty()) {
             return null;
         }
-
-        int z = Util.nextInt(0, map.zones.size() - 1);
-        //  int z = 0;
-        while (map.zones.get(z).getNumOfPlayers() >= map.zones.get(z).maxPlayer) {
-            z = Util.nextInt(0, map.zones.size() - 1);
-            //    z++;
+        // Ưu tiên từ zone 0: nếu zone hiện tại < 75% sức chứa thì vào, ngược lại chuyển sang zone +1
+        for (int z = 0; z < map.zones.size(); z++) {
+            Zone zone = map.zones.get(z);
+            if (zone != null && zone.getNumOfPlayers() < zone.maxPlayer * 0.75) {
+                return zone;
+            }
         }
-        return map.zones.get(z);
+        // Nếu tất cả zone đều >= 75% thì tìm zone đầu tiên chưa đầy
+        for (int z = 0; z < map.zones.size(); z++) {
+            Zone zone = map.zones.get(z);
+            if (zone != null && zone.getNumOfPlayers() < zone.maxPlayer) {
+                return zone;
+            }
+        }
+        return map.zones.get(0);
     }
 
     public Zone getZoneByMapIDAndZoneID(int mapId, int zoneId) {

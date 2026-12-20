@@ -1264,7 +1264,7 @@ public class UseItem {
             return;
         }
 
-        if (!item.hasOption(250, 3000)) {
+        if (!item.hasOption(253, 3000)) {
             Service.gI().sendThongBao(player, "Cần ít nhất 3000 sức mạnh Kilis để mở!");
             return;
         }

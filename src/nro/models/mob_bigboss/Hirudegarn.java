@@ -107,7 +107,7 @@ public class Hirudegarn extends BigBoss {
                 ItemMap it = new ItemMap(this.zone, 1795, 1, this.location.x,
                         this.zone.map.yPhysicInTop(this.location.x, this.location.y - 24), -1);
 
-                it.options.add(new ItemOption(250, 0));
+                it.options.add(new ItemOption(253, 0));
 
                 Service.gI().dropItemMap(this.zone, it);
             }

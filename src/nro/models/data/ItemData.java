@@ -12,8 +12,11 @@ public class ItemData {
     public static void updateItem(MySession session) {
         updateItemOptionItemplate(session);
         updateItemArrHead2FTemplate(session);
-        updateItemTemplate(session, 750);
-        updateItemTemplate(session, 750, Manager.ITEM_TEMPLATES.size());
+        // cmd -28 dùng header 2 byte (max 65535) và client chỉ lưu 1 bản sub=1 + 1 bản sub=2 vào RMS;
+        // chia ở 911 để cả 2 gói đều ~62 KB (< 65535) và không bị ghi đè RMS
+        int split = Math.min(911, Manager.ITEM_TEMPLATES.size());
+        updateItemTemplate(session, split);
+        updateItemTemplate(session, split, Manager.ITEM_TEMPLATES.size());
     }
 
     private static void updateItemOptionItemplate(MySession session) {
@@ -23,8 +26,11 @@ public class ItemData {
             msg.writer().writeByte(8);
             msg.writer().writeByte(DataGame.vsItem); //vcitem
             msg.writer().writeByte(0); //update option
-            msg.writer().writeByte(Manager.ITEM_OPTION_TEMPLATES.size());
-            for (ItemOptionTemplate io : Manager.ITEM_OPTION_TEMPLATES) {
+            // shortcut: client cũ đọc readUnsignedByte() nên tối đa 255 option; nâng writeShort/readShort nếu sửa client
+            int count = Math.min(Manager.ITEM_OPTION_TEMPLATES.size(), 255);
+            msg.writer().writeByte(count);
+            for (int i = 0; i < count; i++) {
+                ItemOptionTemplate io = Manager.ITEM_OPTION_TEMPLATES.get(i);
                 msg.writer().writeUTF(io.name);
                 msg.writer().writeByte(io.type);
             }

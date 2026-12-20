@@ -231,7 +231,7 @@ public class EffectSkillService {
         player.effectSkill.timeMonkey = timeMonkey;
         player.effectSkill.lastTimeUpMonkey = System.currentTimeMillis();
         player.effectSkill.levelMonkey = (byte) player.playerSkill.skillSelect.point;
-        player.nPoint.setHp(((int) player.nPoint.hp * 2));
+        player.nPoint.setHp(player.nPoint.hp * 2L);
         Service.gI().Send_Caitrang(player);
         if (!player.isPet) {
             PlayerService.gI().sendInfoHpMp(player);
@@ -460,6 +460,8 @@ public class EffectSkillService {
     public void removeChibi(Player player) {
         player.effectSkill.isChibi = false;
         player.typeChibi = -1;
+        player.lastTimeChibi = System.currentTimeMillis();
+        player.timeNextChibi = Util.nextInt(300_000, 1_800_000);
         ItemTimeService.gI().sendItemTime(player, 433, 0);
         Service.gI().sendChibi(player);
         Service.gI().sendHaveChibiFollowToAllMap(player);

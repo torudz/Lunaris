@@ -89,7 +89,7 @@ public class GhiDanh extends Npc {
                                                     player.goldChallenge *= 2;
                                                     player.rubyChallenge += 2;
                                                 } else {
-                                                    Service.gI().sendThongBao(player, "Bạn không đủ ngọc, còn thiếu " + Util.numberToMoney(rubychallenge - player.inventory.ruby) + " ngọc nữa");
+                                                    Service.gI().sendThongBao(player, "Bạn không đủ ngọc, còn thiếu " + Util.numberToMoney(rubychallenge - player.inventory.gem) + " ngọc nữa");
                                                 }
                                             } else {
                                                 if (player.inventory.gold >= goldchallenge) {

@@ -715,10 +715,18 @@ public class Zone {
                 msg.writer().writeShort(0);
             }
 
-            // eff item
+            // eff item: bật tuyết rơi (beff=11) cho map ngoài trời khi sự kiện CHRISTMAS bật
             try {
                 final byte[] effItem = FileIO.readFile("data/map/eff_map/" + this.map.mapId);
-                msg.writer().write(effItem);
+                if (effItem != null && effItem.length > 0) {
+                    msg.writer().write(effItem);
+                } else if (this.map.type == 0 && nro.models.event.EventManager.isEventActive("CHRISTMAS")) {
+                    msg.writer().writeShort(1);
+                    msg.writer().writeUTF("beff");
+                    msg.writer().writeUTF("11");
+                } else {
+                    msg.writer().writeShort(0);
+                }
             } catch (Exception e) {
                 msg.writer().writeShort(0);
             }

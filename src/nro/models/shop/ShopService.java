@@ -659,6 +659,10 @@ public class ShopService {
 
     public void buyItem(Player player, int itemTempId) {
         Shop shop = player.idMark.getShopOpen();
+        if (shop == null) {
+            Service.gI().sendThongBao(player, "Không thể thực hiện");
+            return;
+        }
         ItemShop is = shop.getItemShop(itemTempId);
         int[][] listDauThan = {{13, 293}, {60, 294}, {61, 295}, {62, 296}, {63, 297}, {64, 298}, {65, 299}, {352, 596}, {523, 597}};
 
@@ -669,6 +673,10 @@ public class ShopService {
 
         // Đổi bằng phiếu giảm giá
         if (is.tabShop.id == 30) {
+            if (InventoryService.gI().getCountEmptyBag(player) <= 0) {
+                Service.gI().sendThongBao(player, "Hành trang không đủ chỗ trống");
+                return;
+            }
             Item pGG = InventoryService.gI().findItem(player.inventory.itemsBag, 459);
             if (pGG != null) {
                 Item item = ItemService.gI().createItemFromItemShop(is);

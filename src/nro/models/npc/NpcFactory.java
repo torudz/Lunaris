@@ -85,6 +85,7 @@ import nro.models.services_dungeon.SuperDivineWaterService;
 import nro.models.services.SubMenuService;
 import nro.models.services.shenron.Shenron_Service;
 import java.util.List;
+import nro.models.event.CayThongNoel;
 import nro.models.event.XeNuocMia;
 import nro.models.npc_list.ChiChi;
 import nro.models.npc_list.DrMyuu;
@@ -227,6 +228,8 @@ public class NpcFactory {
                     new NoiBanh(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.XE_NUOC_MIA ->
                     new XeNuocMia(mapId, status, cx, cy, tempId, avatar);
+                case ConstNpc.CAY_THONG_NOEL ->
+                    new CayThongNoel(mapId, status, cx, cy, tempId, avatar);
                 case ConstNpc.BARDOCK ->
                     new Bardock(mapId, status, cx, cy, tempId, avatar);
                 default ->
@@ -508,7 +511,19 @@ public class NpcFactory {
                             case 3 ->
                                 Input.gI().createFormFindPlayer(player);
                             case 4 ->
-                                BossManager.gI().showListBoss(player);
+                                NpcService.gI().createMenuConMeo(player, ConstNpc.MENU_ADMIN_BOSS, -1,
+                                        "Chọn loại Boss muốn xem:",
+                                        "Boss thường", "Boss Broly", "Boss sự kiện", "Đóng");
+                        }
+                    }
+                    case ConstNpc.MENU_ADMIN_BOSS -> {
+                        if (!player.isAdmin()) {
+                            return;
+                        }
+                        switch (select) {
+                            case 0 -> BossManager.gI().showListBoss(player);
+                            case 1 -> nro.models.boss.Boss_Manager.BrolyManager.gI().showListBoss(player);
+                            case 2 -> BossManager.gI().showListEventBoss(player);
                         }
                     }
                     case ConstNpc.CONFIRM_DISSOLUTION_CLAN -> {

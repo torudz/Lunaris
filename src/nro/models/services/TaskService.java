@@ -10,6 +10,7 @@ import nro.models.boss.BossID;
 import nro.models.clan.ClanMember;
 import nro.models.consts.ConstAchievement;
 import nro.models.consts.ConstTaskBadges;
+import nro.models.event.EventManager;
 import nro.models.item.Item;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -1329,6 +1330,14 @@ public class TaskService {
                         InventoryService.gI().addItemBag(player, bi);
                         BadgesTaskService.updateCountBagesTask(player, ConstTaskBadges.NONG_DAN_CHAM_CHI, 1);
                         Service.gI().sendThongBao(player, "Bạn nhận được " + bi.template.name);
+                    }
+                    if (EventManager.isEventActive("CHRISTMAS") && player.itemEvent != null
+                            && player.itemEvent.canUseNoelDaily("NRB_5S", 10)) {
+                        Item nrb5 = ItemService.gI().createNewItem((short) 929);
+                        nrb5.itemOptions.add(new Item.ItemOption(30, 0));
+                        nrb5.itemOptions.add(new Item.ItemOption(87, 0));
+                        InventoryService.gI().addItemBag(player, nrb5);
+                        Service.gI().sendThongBao(player, "Bạn nhận được 1 Ngọc rồng băng 5 sao");
                     }
                     InventoryService.gI().sendItemBags(player);
                     player.inventory.addGold(goldReward);

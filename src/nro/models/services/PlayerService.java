@@ -123,7 +123,7 @@ public class PlayerService {
         if (player == null || !player.isPl()) {
             return;
         }
-        Message msg;
+        Message msg = null;
         try {
             msg = Service.gI().messageSubCommand((byte) 4);
             try {
@@ -142,6 +142,10 @@ public class PlayerService {
             player.sendMessage(msg);
         } catch (Exception e) {
             Logger.logException(PlayerService.class, e);
+        } finally {
+            if (msg != null) {
+                msg.cleanup();
+            }
         }
     }
 

@@ -1073,6 +1073,7 @@ public class MrBlue {
                 player.itemEvent.lastItemKeoNguoiTuyet = 0;
 
             }
+            player.itemEvent.loadEventProgress("CHRISTMAS");
             //data luyện tập
             try {
                 dataArray = (JSONArray) JSONValue.parse(rs.getString("data_luyentap"));

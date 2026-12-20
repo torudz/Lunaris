@@ -1,31 +1,46 @@
 package nro.models.event;
 
+import nro.models.data.LocalManager;
+import nro.models.data.LocalResultSet;
+import nro.models.event_list.Christmas;
+import nro.models.event_list.Default;
+import nro.models.event_list.Halloween;
+import nro.models.event_list.HungVuong;
+import nro.models.event_list.InternationalWomensDay;
+import nro.models.event_list.LunarNewYear;
+import nro.models.event_list.Summer;
 import nro.models.event_list.TopUp;
 import nro.models.event_list.TrungThu;
-import nro.models.event_list.HungVuong;
-import nro.models.event_list.Christmas;
-import nro.models.event_list.Halloween;
-import nro.models.event_list.LunarNewYear;
-import nro.models.event_list.Default;
-import nro.models.event_list.InternationalWomensDay;
+import nro.models.utils.Logger;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 public class EventManager {
 
     private static EventManager instance;
 
-    public static boolean LUNNAR_NEW_YEAR = true;
+    public static boolean LUNNAR_NEW_YEAR = false;
 
-    public static boolean INTERNATIONAL_WOMANS_DAY = true;
+    public static boolean INTERNATIONAL_WOMANS_DAY = false;
 
-    public static boolean CHRISTMAS = true;
+    public static boolean CHRISTMAS = false;
 
-    public static boolean HALLOWEEN = true;
+    public static boolean HALLOWEEN = false;
 
-    public static boolean HUNG_VUONG = true;
+    public static boolean HUNG_VUONG = false;
 
-    public static boolean TRUNG_THU = true;
+    public static boolean TRUNG_THU = false;
+
+    public static boolean SUMMER = false;
 
     public static boolean TOP_UP = true;
+
+    private static final Map<String, Boolean> EVENT_STATUS = new HashMap<>();
+    private static final Map<String, Boolean> EVENT_TIMED = new HashMap<>();
+    private static final Map<String, LocalDateTime> EVENT_END_TIME = new HashMap<>();
 
     public static EventManager gI() {
         if (instance == null) {
@@ -34,28 +49,151 @@ public class EventManager {
         return instance;
     }
 
+    public static boolean isEventActive(String code) {
+        if (code == null) {
+            return false;
+        }
+        return EVENT_STATUS.getOrDefault(code.toUpperCase(), false);
+    }
+
+    public static String getActiveTimedEventsInfo() {
+        StringBuilder sb = new StringBuilder();
+        LocalDateTime now = LocalDateTime.now();
+        for (Map.Entry<String, Boolean> entry : EVENT_STATUS.entrySet()) {
+            String code = entry.getKey();
+            if (!Boolean.TRUE.equals(entry.getValue()) || !Boolean.TRUE.equals(EVENT_TIMED.get(code))) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(code);
+            LocalDateTime end = EVENT_END_TIME.get(code);
+            if (end != null) {
+                java.time.Duration d = java.time.Duration.between(now, end);
+                if (d.isNegative() || d.isZero()) {
+                    sb.append(" (vừa hết hạn)");
+                } else {
+                    long days = d.toDays();
+                    long hours = d.toHoursPart();
+                    long mins = d.toMinutesPart();
+                    if (days > 0) {
+                        sb.append(" (còn ").append(days).append("n ").append(hours).append("g)");
+                    } else if (hours > 0) {
+                        sb.append(" (còn ").append(hours).append("g ").append(mins).append("p)");
+                    } else {
+                        sb.append(" (còn ").append(mins).append("p)");
+                    }
+                }
+            } else {
+                sb.append(" (không giới hạn)");
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "Không có";
+    }
+
+    private boolean loadFromDatabase() {
+        LocalResultSet rs = null;
+        try {
+            rs = LocalManager.executeQuery(
+                    "SELECT code, start_date, end_date FROM events");
+            LocalDateTime now = LocalDateTime.now();
+            EVENT_STATUS.clear();
+            EVENT_TIMED.clear();
+            EVENT_END_TIME.clear();
+            while (rs.next()) {
+                String code = rs.getString("code");
+                if (code == null || code.isBlank()) {
+                    continue;
+                }
+                code = code.trim().toUpperCase();
+                Timestamp startTs = rs.getTimestamp("start_date");
+                Timestamp endTs = rs.getTimestamp("end_date");
+                boolean timed = startTs != null || endTs != null;
+                boolean active = (startTs == null || !now.isBefore(startTs.toLocalDateTime()))
+                        && (endTs == null || !now.isAfter(endTs.toLocalDateTime()));
+                EVENT_STATUS.put(code, active);
+                EVENT_TIMED.put(code, timed);
+                if (endTs != null) {
+                    EVENT_END_TIME.put(code, endTs.toLocalDateTime());
+                }
+            }
+            LUNNAR_NEW_YEAR = EVENT_STATUS.getOrDefault("LUNAR_NEW_YEAR", false);
+            INTERNATIONAL_WOMANS_DAY = EVENT_STATUS.getOrDefault("INTERNATIONAL_WOMANS_DAY", false);
+            HALLOWEEN = EVENT_STATUS.getOrDefault("HALLOWEEN", false);
+            CHRISTMAS = EVENT_STATUS.getOrDefault("CHRISTMAS", false);
+            HUNG_VUONG = EVENT_STATUS.getOrDefault("HUNG_VUONG", false);
+            TRUNG_THU = EVENT_STATUS.getOrDefault("TRUNG_THU", false);
+            SUMMER = EVENT_STATUS.getOrDefault("SUMMER", false);
+            TOP_UP = EVENT_STATUS.getOrDefault("TOP_UP", false);
+            return true;
+        } catch (Exception e) {
+            Logger.logException(EventManager.class, e);
+            return false;
+        } finally {
+            if (rs != null) {
+                rs.dispose();
+            }
+        }
+    }
+
     public void init() {
-        new Default().init();
+        boolean loaded = loadFromDatabase();
+        boolean runDefault = !loaded || EVENT_STATUS.getOrDefault("DEFAULT", true);
+
+        if (runDefault) {
+            new Default().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("DEFAULT"))) {
+                Logger.success("[EventManager] Đã bật event: DEFAULT\n");
+            }
+        }
         if (LUNNAR_NEW_YEAR) {
-           // new LunarNewYear().init();
+            new LunarNewYear().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("LUNAR_NEW_YEAR"))) {
+                Logger.success("[EventManager] Đã bật event: LUNAR_NEW_YEAR\n");
+            }
         }
         if (INTERNATIONAL_WOMANS_DAY) {
-           // new InternationalWomensDay().init();
+            new InternationalWomensDay().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("INTERNATIONAL_WOMANS_DAY"))) {
+                Logger.success("[EventManager] Đã bật event: INTERNATIONAL_WOMANS_DAY\n");
+            }
         }
         if (HALLOWEEN) {
-          //  new Halloween().init();
+            new Halloween().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("HALLOWEEN"))) {
+                Logger.success("[EventManager] Đã bật event: HALLOWEEN\n");
+            }
         }
         if (CHRISTMAS) {
-          //  new Christmas().init();
+            new Christmas().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("CHRISTMAS"))) {
+                Logger.success("[EventManager] Đã bật event: CHRISTMAS\n");
+            }
         }
         if (HUNG_VUONG) {
             new HungVuong().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("HUNG_VUONG"))) {
+                Logger.success("[EventManager] Đã bật event: HUNG_VUONG\n");
+            }
         }
         if (TRUNG_THU) {
-           // new TrungThu().init();
+            new TrungThu().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("TRUNG_THU"))) {
+                Logger.success("[EventManager] Đã bật event: TRUNG_THU\n");
+            }
+        }
+        if (SUMMER) {
+            new Summer().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("SUMMER"))) {
+                Logger.success("[EventManager] Đã bật event: SUMMER\n");
+            }
         }
         if (TOP_UP) {
             new TopUp().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("TOP_UP"))) {
+                Logger.success("[EventManager] Đã bật event: TOP_UP\n");
+            }
         }
     }
 }
