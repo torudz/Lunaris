@@ -319,7 +319,7 @@ public class ResultSetImpl implements LocalResultSet {
         if (this.indexData == -1) {
             throw new Exception("Results need to be prepared in advance");
         }
-        return (Timestamp) this.values[this.indexData][column - 1];
+        return toTimestamp(this.values[this.indexData][column - 1]);
     }
 
     @Override
@@ -330,7 +330,14 @@ public class ResultSetImpl implements LocalResultSet {
         if (this.indexData == -1) {
             throw new Exception("Results need to be prepared in advance");
         }
-        return (Timestamp) this.data[this.indexData].get(column.toLowerCase());
+        return toTimestamp(this.data[this.indexData].get(column.toLowerCase()));
+    }
+
+    private static Timestamp toTimestamp(final Object val) {
+        if (val instanceof java.time.LocalDateTime ldt) {
+            return Timestamp.valueOf(ldt);
+        }
+        return (Timestamp) val;
     }
 
     @Override
