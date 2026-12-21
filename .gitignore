@@ -1,7 +1,5 @@
 # Build outputs
 /build/
-/dist/
-/20.jar
 *.class
 
 # NetBeans / IntelliJ
