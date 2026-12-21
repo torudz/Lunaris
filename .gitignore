@@ -18,3 +18,5 @@ maintenanceConfig.txt
 # OS
 Thumbs.db
 .DS_Store
+
+/tools/
