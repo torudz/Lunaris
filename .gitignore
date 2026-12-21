@@ -1,7 +1,6 @@
 # Build outputs
-/build/
-/20.jar
-*.class
+ /build/
+ *.class
 
 # NetBeans / IntelliJ
 /nbproject/private/
