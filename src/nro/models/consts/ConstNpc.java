@@ -207,6 +207,7 @@ public class ConstNpc {
     public static final int CONFIRM_NHUONG_PC = 511;
     public static final int MENU_ADMIN = 512;
     public static final int MENU_ADMIN_BOSS = 999512;
+    public static final int MENU_ADMIN_DRAGON_BALL = 999513;
     public static final int BAN_PLAYER = 513;
     public static final int BUFF_PET = 514;
     public static final int CONFIRM_REMOVE_ALL_ITEM_LUCKY_ROUND = 515;

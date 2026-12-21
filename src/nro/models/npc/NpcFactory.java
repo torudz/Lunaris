@@ -492,13 +492,16 @@ public class NpcFactory {
                     }
                     case ConstNpc.MENU_ADMIN -> {
                         switch (select) {
-                            case 0 -> {
-                                for (int i = 14; i <= 20; i++) {
-                                    Item item = ItemService.gI().createNewItem((short) i);
-                                    InventoryService.gI().addItemBag(player, item);
-                                }
-                                InventoryService.gI().sendItemBags(player);
-                            }
+                            case 0 ->
+                                NpcService.gI().createMenuConMeo(player, ConstNpc.MENU_ADMIN_DRAGON_BALL, -1,
+                                        "Chọn bộ Ngọc Rồng muốn lấy:",
+                                        "Ngọc rồng\nthường",
+                                        "Ngọc rồng\nbăng",
+                                        "Bí ngô\nHalloween",
+                                        "Ngọc đen",
+                                        "Ngọc rồng\nNamek",
+                                        "Ngọc rồng\nsao đen",
+                                        "Đóng");
                             case 1 -> {
                                 PetService.gI().createNormalPet(player, null);
                             }
@@ -514,6 +517,27 @@ public class NpcFactory {
                                 NpcService.gI().createMenuConMeo(player, ConstNpc.MENU_ADMIN_BOSS, -1,
                                         "Chọn loại Boss muốn xem:",
                                         "Boss thường", "Boss Broly", "Boss sự kiện", "Đóng");
+                        }
+                    }
+                    case ConstNpc.MENU_ADMIN_DRAGON_BALL -> {
+                        if (!player.isAdmin()) {
+                            return;
+                        }
+                        int[][] sets = {
+                            {14, 20},    // Ngọc rồng thường
+                            {925, 931},  // Ngọc rồng băng (Noel)
+                            {702, 708},  // Bí ngô Halloween
+                            {807, 813},  // Ngọc đen
+                            {353, 359},  // Ngọc rồng Namek
+                            {372, 378}   // Ngọc rồng sao đen
+                        };
+                        String[] names = {
+                            "Ngọc rồng thường", "Ngọc rồng băng", "Bí ngô Halloween",
+                            "Ngọc đen", "Ngọc rồng Namek", "Ngọc rồng sao đen"
+                        };
+                        if (select >= 0 && select < sets.length) {
+                            PLAYERID_OBJECT.put(player.id, sets[select]);
+                            Input.gI().createFormGetDragonBall(player, names[select]);
                         }
                     }
                     case ConstNpc.MENU_ADMIN_BOSS -> {

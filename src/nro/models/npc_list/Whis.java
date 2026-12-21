@@ -43,7 +43,21 @@ public class Whis extends Npc {
                         "Ta có thể giúp gì cho ngươi?", "Quay về", "Từ chối");
             case 48 ->
                 createOtherMenu(player, ConstNpc.BASE_MENU, "Coming Soon");
-        }
+             case 0, 7, 14 -> {
+                 boolean topRaceEnded = nro.models.event.EventManager.isTopRaceEnded();
+                 String message = topRaceEnded
+                         ? "Sự kiện Đua Top đã kết thúc!\nHãy xem bảng xếp hạng hoặc nhận thưởng tại đây."
+                         : "Sự kiện Đua Top đang diễn ra!\nHãy xem bảng xếp hạng."
+                         ;
+                 if (topRaceEnded) {
+                     createOtherMenu(player, ConstNpc.BASE_MENU, message,
+                             "Top\nSức Mạnh", "Top\nNhiệm Vụ", "Top\nNạp", "Nhận quà\nĐua Top", "Đóng");
+                 } else {
+                     createOtherMenu(player, ConstNpc.BASE_MENU, message,
+                             "Top\nSức Mạnh", "Top\nNhiệm Vụ", "Top\nNạp", "Đóng");
+                 }
+             }
+             }
     }
 
     @Override
@@ -70,6 +84,19 @@ public class Whis extends Npc {
     }
 
     private void handleBaseMenu(Player player, int select) {
+        if (this.mapId == 0 || this.mapId == 7 || this.mapId == 14) {
+            switch (select) {
+                case 0 -> nro.models.services.TopRaceService.gI().showTopPower(player);
+                case 1 -> nro.models.services.TopRaceService.gI().showTopTask(player);
+                case 2 -> nro.models.services.TopRaceService.gI().showTopNap(player);
+                 case 3 -> {
+                     if (nro.models.event.EventManager.isTopRaceEnded()) {
+                         nro.models.services.TopRaceService.gI().claimRewards(player);
+                     }
+                 }
+            }
+            return;
+        }
         Item biKiepTuyetKy = InventoryService.gI().findItem(player.inventory.itemsBag, 1229);
 
         switch (select) {

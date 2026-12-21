@@ -80,6 +80,7 @@ public class Input {
     public static final int BOTBOSS = 32;
     public static final int BOTATTACKPLAYER = 33;
     public static final int FIND_PLAYER_GIFT_RUBY = 34;
+    public static final int GET_DRAGON_BALL_SET = 515;
 
     private static Input intance;
 
@@ -329,6 +330,37 @@ public class Input {
                     Service.gI().changePassword(player, text[0], text[1], text[2]);
                 case GIFT_CODE ->
                     GiftCodeService.gI().giftCode(player, text[0]);
+                case GET_DRAGON_BALL_SET -> {
+                    if (!player.isAdmin()) {
+                        return;
+                    }
+                    try {
+                        int qty = Integer.parseInt(text[0].trim());
+                        if (qty <= 0 || qty > 999) {
+                            Service.gI().sendThongBao(player, "Số lượng bộ phải từ 1 đến 999!");
+                            return;
+                        }
+                        Object obj = nro.models.npc.NpcFactory.PLAYERID_OBJECT.remove(player.id);
+                        if (!(obj instanceof int[] range) || range.length != 2) {
+                            Service.gI().sendThongBao(player, "Không tìm thấy bộ ngọc rồng đã chọn!");
+                            return;
+                        }
+                        for (int id = range[0]; id <= range[1]; id++) {
+                            Item item = ItemService.gI().createNewItem((short) id, qty);
+                            if (item.template.isUpToUp) {
+                                InventoryService.gI().addItemBag(player, item);
+                            } else {
+                                for (int k = 0; k < qty; k++) {
+                                    InventoryService.gI().addItemBag(player, ItemService.gI().createNewItem((short) id));
+                                }
+                            }
+                        }
+                        InventoryService.gI().sendItemBags(player);
+                        Service.gI().sendThongBao(player, "Đã nhận " + qty + " bộ ngọc rồng!");
+                    } catch (Exception e) {
+                        Service.gI().sendThongBao(player, "Vui lòng nhập số hợp lệ!");
+                    }
+                }
                 case FIND_PLAYER -> {
                     Player pl = Client.gI().getPlayer(text[0]);
                     if (pl != null) {
@@ -643,6 +675,10 @@ public class Input {
 
     public void createFormBangHoi(Player pl) {
         createForm(pl, BANGHOI, "Nhập tên viết tắt bang hội", new SubInput("Tên viết tắt từ 2 đến 4 kí tự", ANY));
+    }
+
+    public void createFormGetDragonBall(Player pl, String setName) {
+        createForm(pl, GET_DRAGON_BALL_SET, "Nhập số lượng bộ " + setName, new SubInput("Số lượng bộ (1-999)", NUMERIC));
     }
 
     public void createFormFindPlayer(Player pl) {

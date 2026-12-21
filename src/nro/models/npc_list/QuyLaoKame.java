@@ -100,6 +100,9 @@ public class QuyLaoKame extends Npc {
                 if (ruacon != null && ruacon.quantity >= 1) {
                     menu.add("Giao\nRùa con");
                 }
+                if (nro.models.event.EventManager.isEventActive("CHRISTMAS")) {
+                    menu.add("Cống hiến\nNoel");
+                }
             } else {
                 menu.add("Giao\nLân con");
             }
@@ -149,6 +152,15 @@ public class QuyLaoKame extends Npc {
             case ConstNpc.KOL_VIP_REWARD_MENU:
                 handleKOLQuestRewardConfirm(player, select, true);
                 break;
+            case MENU_NOEL_MAIN:
+                handleNoelMainMenu(player, select);
+                break;
+            case MENU_NOEL_SNOW:
+                handleNoelSnowMenu(player, select);
+                break;
+            case MENU_NOEL_GEM:
+                handleNoelGemMenu(player, select);
+                break;
         }
     }
 
@@ -166,9 +178,158 @@ public class QuyLaoKame extends Npc {
             case 3:
                 handleKOLQuest(player, true);
                 break;
-            case 4:
-                handleTradeRuacon(player);
+            case 4: {
+                Item ruacon = InventoryService.gI().findItemBag(player, 874);
+                boolean hasRua = ruacon != null && ruacon.quantity >= 1;
+                boolean isNoel = nro.models.event.EventManager.isEventActive("CHRISTMAS");
+                if (hasRua) {
+                    handleTradeRuacon(player);
+                } else {
+                    openNoelContributionMenu(player);
+                }
                 break;
+            }
+        }
+    }
+
+    private static final int MENU_NOEL_MAIN = 9001;
+    private static final int MENU_NOEL_SNOW = 9002;
+    private static final int MENU_NOEL_GEM = 9003;
+    private static final String NOEL_EVENT_CODE = "CHRISTMAS";
+    private static final int BONG_TUYET_ID = 1826;
+
+    private void openNoelContributionMenu(Player player) {
+        int[] stats = getContributionStats(player.id, NOEL_EVENT_CODE);
+        String msg = "Con muốn điểm danh hay cống hiến cho sự kiện Noel?\n"
+                + "Tổng điểm cống hiến: " + Util.numberToMoney(stats[0]);
+        this.createOtherMenu(player, MENU_NOEL_MAIN, msg,
+                "Điểm danh\nhôm nay",
+                "Cống hiến\nBông tuyết",
+                "Cống hiến\nngọc",
+                "Đóng");
+    }
+
+    private void handleNoelMainMenu(Player player, int select) {
+        switch (select) {
+            case 0 -> doNoelCheckIn(player);
+            case 1 -> {
+                int[] stats = getContributionStats(player.id, NOEL_EVENT_CODE);
+                String msg = "Dùng Bông tuyết (nhận khi làm nhiệm vụ Bò Mộng) để cộng điểm chung sự kiện Noel\n"
+                        + "Điểm cống hiến Bông Tuyết: " + Util.numberToMoney(stats[1]);
+                this.createOtherMenu(player, MENU_NOEL_SNOW, msg,
+                        "Cống hiến\n10 Bông tuyết\n(+10 điểm)",
+                        "Cống hiến\n50 Bông tuyết\n(+55 điểm)",
+                        "Đóng");
+            }
+            case 2 -> this.createOtherMenu(player, MENU_NOEL_GEM,
+                    "Cống hiến ngọc để nhận điểm cống hiến sự kiện Noel",
+                    "Cống hiến\n1.000 ngọc\n(+1.000 điểm)",
+                    "Cống hiến\n10.000 ngọc\n(+12.000 điểm)",
+                    "Đóng");
+        }
+    }
+
+    private void handleNoelSnowMenu(Player player, int select) {
+        if (select == 0) {
+            contributeSnow(player, 10, 10);
+        } else if (select == 1) {
+            contributeSnow(player, 50, 55);
+        }
+    }
+
+    private void handleNoelGemMenu(Player player, int select) {
+        if (select == 0) {
+            contributeGem(player, 1000, 1000);
+        } else if (select == 1) {
+            contributeGem(player, 10000, 12000);
+        }
+    }
+
+    private void doNoelCheckIn(Player player) {
+        try {
+            String today = java.time.LocalDate.now().toString();
+            nro.models.data.LocalResultSet rs = null;
+            try {
+                rs = nro.models.data.LocalManager.executeQuery(
+                        "SELECT checkin_date FROM event_contribution WHERE player_id = ? AND event_code = ?",
+                        player.id, NOEL_EVENT_CODE);
+                if (rs.next()) {
+                    Object d = rs.getObject("checkin_date");
+                    if (d != null && d.toString().startsWith(today)) {
+                        Service.gI().sendThongBao(player, "Hôm nay con đã điểm danh rồi!");
+                        return;
+                    }
+                }
+            } finally {
+                if (rs != null) {
+                    rs.dispose();
+                }
+            }
+            nro.models.data.LocalManager.executeUpdate(
+                    "INSERT INTO event_contribution (player_id, event_code, points, snow_points, checkin_date) "
+                    + "VALUES (?, ?, 10, 0, ?) "
+                    + "ON DUPLICATE KEY UPDATE points = points + 10, checkin_date = VALUES(checkin_date)",
+                    player.id, NOEL_EVENT_CODE, today);
+            Service.gI().sendThongBao(player, "Điểm danh thành công! (+10 điểm cống hiến)");
+        } catch (Exception e) {
+            Logger.logException(QuyLaoKame.class, e);
+            Service.gI().sendThongBao(player, "Có lỗi xảy ra, vui lòng thử lại sau!");
+        }
+    }
+
+    private void contributeSnow(Player player, int cost, int addPoints) {
+        Item item = InventoryService.gI().findItemBag(player, BONG_TUYET_ID);
+        if (item == null || item.quantity < cost) {
+            Service.gI().sendThongBao(player, "Con cần đủ " + cost + " Bông tuyết!");
+            return;
+        }
+        InventoryService.gI().subQuantityItemsBag(player, item, cost);
+        InventoryService.gI().sendItemBags(player);
+        addContribution(player, NOEL_EVENT_CODE, addPoints, addPoints);
+        Service.gI().sendThongBao(player, "Cống hiến thành công " + cost + " Bông tuyết! (+" + addPoints + " điểm)");
+    }
+
+    private void contributeGem(Player player, int cost, int addPoints) {
+        if (player.inventory.gem < cost) {
+            Service.gI().sendThongBao(player, "Con không đủ " + Util.numberToMoney(cost) + " ngọc!");
+            return;
+        }
+        player.inventory.gem -= cost;
+        Service.gI().sendMoney(player);
+        addContribution(player, NOEL_EVENT_CODE, addPoints, 0);
+        Service.gI().sendThongBao(player, "Cống hiến thành công " + Util.numberToMoney(cost) + " ngọc! (+" + Util.numberToMoney(addPoints) + " điểm)");
+    }
+
+    private int[] getContributionStats(long playerId, String eventCode) {
+        int[] stats = new int[]{0, 0};
+        nro.models.data.LocalResultSet rs = null;
+        try {
+            rs = nro.models.data.LocalManager.executeQuery(
+                    "SELECT points, snow_points FROM event_contribution WHERE player_id = ? AND event_code = ?",
+                    playerId, eventCode);
+            if (rs.next()) {
+                stats[0] = rs.getInt("points");
+                stats[1] = rs.getInt("snow_points");
+            }
+        } catch (Exception e) {
+            Logger.logException(QuyLaoKame.class, e);
+        } finally {
+            if (rs != null) {
+                rs.dispose();
+            }
+        }
+        return stats;
+    }
+
+    private void addContribution(Player player, String eventCode, int addPoints, int addSnowPoints) {
+        try {
+            nro.models.data.LocalManager.executeUpdate(
+                    "INSERT INTO event_contribution (player_id, event_code, points, snow_points) "
+                    + "VALUES (?, ?, ?, ?) "
+                    + "ON DUPLICATE KEY UPDATE points = points + VALUES(points), snow_points = snow_points + VALUES(snow_points)",
+                    player.id, eventCode, addPoints, addSnowPoints);
+        } catch (Exception e) {
+            Logger.logException(QuyLaoKame.class, e);
         }
     }
 

@@ -50,7 +50,7 @@ public class MayDoSucManh extends BigBoss {
         }
 
         long hpBefore = this.point.hp;
-        super.injured(plAtt, damage, dieWhenHpFull);
+         super.injured(null, damage, dieWhenHpFull);
         long hpAfter = Math.max(this.point.hp, 0);
         long realDamage = hpBefore - hpAfter;
 

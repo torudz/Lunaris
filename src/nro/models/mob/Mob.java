@@ -888,12 +888,26 @@ public class Mob {
             list.add(new ItemMap(zone, Util.nextInt(17, 20), 1, x, this.location.y, player.id));
         }
 
-        if (this.zone.map.mapId >= 0 && rollMobDrop(player, 10, 100)) { // spl
+        if (this.zone.map.mapId >= 0 && hasEquippedOption(player, 110) && rollMobDrop(player, 10, 100)) {
             list.add(new ItemMap(Util.spl(zone, Util.nextInt(441, 447), 1, x, this.location.y, player.id)));
         }
 
         return list;
+    }
 
+    private boolean hasEquippedOption(Player player, int optionId) {
+        Player owner = player != null && player.isPet ? ((Pet) player).master : player;
+        if (owner == null || owner.inventory == null || owner.inventory.itemsBody == null) {
+            return false;
+        }
+        for (Item item : owner.inventory.itemsBody) {
+            if (item != null && item.isNotNullItem() && item.itemOptions != null
+                    && item.itemOptions.stream().anyMatch(option -> option != null
+                    && option.optionTemplate != null && option.optionTemplate.id == optionId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ItemMap dropItemTask(Player player) {

@@ -34,7 +34,7 @@ public class DataGame {
     public static byte vsData = 15;
     public static byte vsMap = 6;
     public static byte vsSkill = 1;
-    public static byte vsItem = 19;
+    public static byte vsItem = 23;
     public static int vsRes = 4;
     public static short maxSmallVersion = 32767;
 

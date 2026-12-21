@@ -61,6 +61,7 @@ public class ServerManager {
     private static ServerManager instance;
     public static boolean isRunning;
     private ScheduledExecutorService topUpdater;
+     private boolean topRaceFinalized;
 
     public void init() {
         Manager.gI();
@@ -144,12 +145,32 @@ public class ServerManager {
 
     private void startTopUpdater() {
         topUpdater = Executors.newSingleThreadScheduledExecutor();
-        topUpdater.scheduleAtFixedRate(() -> {
-            if (shouldUpdateTop()) {
-                updateTop();
-                Manager.resetTopFlags();
-            }
-        }, 0, 3000, TimeUnit.MILLISECONDS);
+         topUpdater.scheduleAtFixedRate(() -> {
+             try {
+                 boolean activeBefore = EventManager.isEventActive("TOP_RACE");
+                 EventManager.gI().refreshStatus();
+                 boolean activeAfter = EventManager.isEventActive("TOP_RACE");
+
+                 if (activeAfter) {
+                     topRaceFinalized = false;
+                 } else if (EventManager.isTopRaceEnded() && !topRaceFinalized) {
+                     int rewards = nro.models.services.TopRaceService.gI().distributeRewards();
+                     topRaceFinalized = true;
+                     Logger.success("[TOP_RACE] Đã chốt top và tạo " + rewards + " phần thưởng.\n");
+                 }
+
+                 if (activeBefore != activeAfter) {
+                     Logger.success("[TOP_RACE] Trạng thái: " + (activeAfter ? "đang diễn ra" : "đã kết thúc") + "\n");
+                 }
+
+                 if (shouldUpdateTop()) {
+                     updateTop();
+                     Manager.resetTopFlags();
+                 }
+             } catch (Exception e) {
+                 Logger.logException(ServerManager.class, e);
+             }
+         }, 0, 3000, TimeUnit.MILLISECONDS);
     }
 
     private boolean shouldUpdateTop() {

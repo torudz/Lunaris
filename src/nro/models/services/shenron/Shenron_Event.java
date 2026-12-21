@@ -47,22 +47,25 @@ public class Shenron_Event {
 
     public long lastTimeShenronWait;
     public static int timeResummonShenron = 60000;
-    public static int timeShenronWait = 60000;
+    public static int timeShenronWait = 300_000;
 
-    private static final short NOEL_BACK_ITEM_ID = 822; // Cây thông (type 11) có sẵn trong DB
+    private static final short NOEL_BACK_ITEM_ID = 1831; // Đeo lưng Kẹo Noel (type 11)
     private static final long WISH_6_MIN_POWER = 60_000_000_000L;
     private static final int WISH_6_MIN_WISHES = 20;
     private static final int WISH_6_RUBY_REWARD = 1200;
 
     public static final String SHENRONEVENT_SAY
-            = "Ta sẽ ban cho ngươi 1 điều ước, ngươi có 5 phút, hãy chọn đi:\n"
-            + "1) Đổi skill 3, 4 đệ tử (có thể trùng skill trước đó).\n"
-            + "2) Thay đổi nội tại sư phụ (yêu cầu 10 tỷ SM).\n"
-            + "3) Cải trang Siêu Thần (HSD 90 ngày).\n"
-            + "4) Cải trang Black Gohan Rose (HSD 90 ngày).\n"
-            + "5) Đeo lưng Cây thông (HSD 15-30 ngày, cơ hội vĩnh viễn).\n"
-            + "6) Nhận ngay 1.200 Ngọc Hồng (60 tỷ SM, trên 20 bộ, 1 lần).";
+            = "Ta sẽ ban cho ngươi một điều ước, ngươi có 5 phút, hãy chọn đi:\n"
+            + "1) Đổi kỹ năng 3 và 4 của đệ tử\n"
+            + "(Lưu ý: Kỹ năng mới có cấp 1 và vẫn có thể trùng lại với kỹ năng vốn có).\n"
+            + "2) Thay đổi nội tại.\n"
+            + "3) Cải trang siêu thần hạn dùng 90 ngày.\n"
+            + "4) Cải trang Black Gohan Rose hạn dùng 90 ngày.\n"
+            + "5) Đeo lưng Kẹo Noel hạn dùng hoặc vĩnh viễn.\n"
+            + "6) Nhận 1200 hồng ngọc (1 lần duy nhất, yêu cầu sức mạnh 60 tỉ và đã ước rồng băng trên 20 lần).";
 
+    public static final String[] SHENRON_WISHES_5
+            = new String[]{"Điều ước 1", "Điều ước 2", "Điều ước 3", "Điều ước 4", "Điều ước 5"};
     public static final String[] SHENRON_WISHES
             = new String[]{"Điều ước 1", "Điều ước 2", "Điều ước 3", "Điều ước 4", "Điều ước 5", "Điều ước 6"};
 
@@ -102,7 +105,15 @@ public class Shenron_Event {
     }
 
     public void sendBlackGokuhesShenron() {
-        NpcService.gI().createMenuRongThieng(player, ConstNpc.SHOW_SHENRON_EVENT_CONFIRM, SHENRONEVENT_SAY, SHENRON_WISHES);
+        int wishCount = player.itemEvent != null ? player.itemEvent.noelWishCount : 0;
+        boolean canWish6 = player.nPoint != null
+                && player.nPoint.power >= WISH_6_MIN_POWER
+                && wishCount > WISH_6_MIN_WISHES
+                && player.itemEvent != null
+                && !player.itemEvent.receivedNoelWish6Ruby;
+        String text = SHENRONEVENT_SAY + "\n(Đã ước " + wishCount + " lần)";
+        String[] wishes = canWish6 ? SHENRON_WISHES : SHENRON_WISHES_5;
+        NpcService.gI().createMenuRongThieng(player, ConstNpc.SHOW_SHENRON_EVENT_CONFIRM, text, wishes);
     }
 
     public void showConfirmShenron(byte select) {

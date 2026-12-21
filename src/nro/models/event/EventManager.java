@@ -9,6 +9,7 @@ import nro.models.event_list.HungVuong;
 import nro.models.event_list.InternationalWomensDay;
 import nro.models.event_list.LunarNewYear;
 import nro.models.event_list.Summer;
+import nro.models.event_list.TopRace;
 import nro.models.event_list.TopUp;
 import nro.models.event_list.TrungThu;
 import nro.models.utils.Logger;
@@ -35,6 +36,8 @@ public class EventManager {
     public static boolean TRUNG_THU = false;
 
     public static boolean SUMMER = false;
+
+    public static boolean TOP_RACE = false;
 
     public static boolean TOP_UP = true;
 
@@ -125,7 +128,25 @@ public class EventManager {
             HUNG_VUONG = EVENT_STATUS.getOrDefault("HUNG_VUONG", false);
             TRUNG_THU = EVENT_STATUS.getOrDefault("TRUNG_THU", false);
             SUMMER = EVENT_STATUS.getOrDefault("SUMMER", false);
+            TOP_RACE = EVENT_STATUS.getOrDefault("TOP_RACE", false);
             TOP_UP = EVENT_STATUS.getOrDefault("TOP_UP", false);
+            // Khi đang đua top thì không chạy bất kỳ sự kiện mùa nào khác
+            if (TOP_RACE) {
+                LUNNAR_NEW_YEAR = false;
+                INTERNATIONAL_WOMANS_DAY = false;
+                HALLOWEEN = false;
+                CHRISTMAS = false;
+                HUNG_VUONG = false;
+                TRUNG_THU = false;
+                SUMMER = false;
+                EVENT_STATUS.put("LUNAR_NEW_YEAR", false);
+                EVENT_STATUS.put("INTERNATIONAL_WOMANS_DAY", false);
+                EVENT_STATUS.put("HALLOWEEN", false);
+                EVENT_STATUS.put("CHRISTMAS", false);
+                EVENT_STATUS.put("HUNG_VUONG", false);
+                EVENT_STATUS.put("TRUNG_THU", false);
+                EVENT_STATUS.put("SUMMER", false);
+            }
             return true;
         } catch (Exception e) {
             Logger.logException(EventManager.class, e);
@@ -136,6 +157,17 @@ public class EventManager {
             }
         }
     }
+ 
+     public synchronized void refreshStatus() {
+         loadFromDatabase();
+     }
+
+     public static boolean isTopRaceEnded() {
+         LocalDateTime end = EVENT_END_TIME.get("TOP_RACE");
+         return Boolean.TRUE.equals(EVENT_TIMED.get("TOP_RACE"))
+                 && end != null
+                 && !LocalDateTime.now().isBefore(end);
+     }
 
     public void init() {
         boolean loaded = loadFromDatabase();
@@ -187,6 +219,12 @@ public class EventManager {
             new Summer().init();
             if (Boolean.TRUE.equals(EVENT_TIMED.get("SUMMER"))) {
                 Logger.success("[EventManager] Đã bật event: SUMMER\n");
+            }
+        }
+        if (TOP_RACE) {
+            new TopRace().init();
+            if (Boolean.TRUE.equals(EVENT_TIMED.get("TOP_RACE"))) {
+                Logger.success("[EventManager] Đã bật event: TOP_RACE (đã tắt mọi sự kiện mùa khác)\n");
             }
         }
         if (TOP_UP) {

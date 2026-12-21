@@ -57,6 +57,10 @@ public class Command {
         adminCommands.put("brl", player -> BrolyManager.gI().showListBoss(player));
         adminCommands.put("broly", player -> BrolyManager.gI().showListBoss(player));
         adminCommands.put("bosssk", player -> nro.models.boss.Boss_Manager.BossManager.gI().showListEventBoss(player));
+        adminCommands.put("phatquatop", player -> {
+            int n = nro.models.services.TopRaceService.gI().distributeRewards();
+            Service.gI().sendThongBao(player, "Đã phát " + n + " phần quà Đua Top vào hòm thưởng!");
+        });
         adminCommands.put("getitem", player -> Input.gI().createFormGetItem(player));
         adminCommands.put("hs", player -> Service.gI().releaseCooldownSkill(player));
         adminCommands.put("d", player -> Service.gI().setPos(player, player.location.x, player.location.y + 10));
