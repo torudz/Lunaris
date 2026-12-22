@@ -61,6 +61,12 @@ public class Command {
             int n = nro.models.services.TopRaceService.gI().distributeRewards();
             Service.gI().sendThongBao(player, "Đã phát " + n + " phần quà Đua Top vào hòm thưởng!");
         });
+        adminCommands.put("chichichottop", player -> {
+            int n = nro.models.services.ChiChiTopService.gI().finalizeDueTops();
+            Service.gI().sendThongBao(player, "Đã kiểm tra các top Chi Chi hết hạn và tạo " + n + " phần quà.");
+        });
+        adminCommands.put("testboxquatop", nro.models.npc_list.ChiChi::previewRewardBox);
+        adminCommands.put("/testboxquatop", nro.models.npc_list.ChiChi::previewRewardBox);
         adminCommands.put("getitem", player -> Input.gI().createFormGetItem(player));
         adminCommands.put("hs", player -> Service.gI().releaseCooldownSkill(player));
         adminCommands.put("d", player -> Service.gI().setPos(player, player.location.x, player.location.y + 10));

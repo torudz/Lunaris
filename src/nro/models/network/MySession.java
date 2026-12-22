@@ -148,6 +148,7 @@ public class MySession extends Session {
                     DataGame.sendVersionGame(this);
                     DataGame.sendDataItemBG(this);
                     Controller.gI().sendInfo(this);
+                    nro.models.services.TopRaceService.gI().announceRankedLogin(pl);
                     Logger.warning("[" + TimeUtil.getCurrHour() + ":" + TimeUtil.getCurrMin() + "] - Player Login: " + this.player.name + ": " + (System.currentTimeMillis() - st) + " ms\n");
                     if (this.player.notify != null && !this.player.notify.equals("null") && !this.player.notify.isEmpty() && this.player.notify.length() > 0) {
                         Service.gI().sendThongBao(this.player, this.player.notify);

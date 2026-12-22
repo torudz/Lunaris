@@ -43,12 +43,11 @@ import nro.models.services.RewardService;
 import nro.models.services.PlayerService;
 import nro.models.services.TaskService;
 import nro.models.services.InventoryService;
+import nro.models.services.ChiChiTopService;
 import nro.models.map.service.MapService;
 import nro.models.services_dungeon.NgocRongNamecService;
 import nro.models.map.service.ItemMapService;
 import nro.models.npc.DuaHauEgg;
-import nro.models.server.Manager;
-import static nro.models.server.Manager.isTopSukienChanged;
 import nro.models.services.ChatGlobalService;
 import nro.models.task.BadgesTaskService;
 import nro.models.utils.Logger;
@@ -1325,10 +1324,6 @@ public class UseItem {
         Service.gI().LogicEffect(pl, 64, 1, -1, 1, 1, 5000); // eff này live
         Service.gI().LogicEffect(pl, 65, 1, -1, 1, 1, 5000);
 
-        /*    pl.point_sukien1 += 1;
-        if (!Manager.isTopSukien1Changed) {
-            Manager.isTopSukien1Changed = true;
-        } */
         Item removeItem = InventoryService.gI().findItemBag(pl, 1575);
         if (removeItem != null) {
             InventoryService.gI().subQuantityItemsBag(pl, removeItem, 1);
@@ -1356,10 +1351,6 @@ public class UseItem {
         Service.gI().LogicEffect(pl, 65, 1, -1, 1, 1, 5000);
         Service.gI().LogicEffect(pl, 65, 1, -1, 1, 1, 5000);
 
-        /*  pl.point_sukien += 1;
-        if (!Manager.isTopSukienChanged) {
-            Manager.isTopSukienChanged = true;
-        }*/
         Item removeItem = InventoryService.gI().findItemBag(pl, 1576);
         if (removeItem != null) {
             InventoryService.gI().subQuantityItemsBag(pl, removeItem, 1);
@@ -1402,10 +1393,7 @@ public class UseItem {
             InventoryService.gI().addItemBag(player, newItem);
             InventoryService.gI().subQuantityItemsBag(player, itemused, 1);
 
-            player.point_sukien2 += 1;
-            if (!Manager.isTopSukien2Changed) {
-                Manager.isTopSukien2Changed = true;
-            }
+            ChiChiTopService.gI().addScore("KEM_TRAI_CAY", player, 1);
 
             PlayerService.gI().sendInfoHpMpMoney(player);
             InventoryService.gI().sendItemBags(player);
@@ -1448,8 +1436,7 @@ public class UseItem {
             InventoryService.gI().addItemBag(player, newItem);
             InventoryService.gI().subQuantityItemsBag(player, itemused, 1);
 
-            player.point_sukien += 1;
-            Manager.isTopSukienChanged = true;
+            ChiChiTopService.gI().addScore("BOX_2025", player, 1);
 
             PlayerService.gI().sendInfoHpMpMoney(player);
             InventoryService.gI().sendItemBags(player);

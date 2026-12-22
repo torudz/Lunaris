@@ -13,6 +13,7 @@ import nro.models.services.InventoryService;
 import nro.models.server.Manager;
 import nro.models.services.Service;
 import nro.models.services.SkillService;
+import nro.models.services.TopRaceService;
 import nro.models.services_dungeon.TrainingService;
 import nro.models.shop.ShopService;
 import nro.models.skill.Skill;
@@ -44,12 +45,9 @@ public class Whis extends Npc {
             case 48 ->
                 createOtherMenu(player, ConstNpc.BASE_MENU, "Coming Soon");
              case 0, 7, 14 -> {
-                 boolean topRaceEnded = nro.models.event.EventManager.isTopRaceEnded();
-                 String message = topRaceEnded
-                         ? "Sự kiện Đua Top đã kết thúc!\nHãy xem bảng xếp hạng hoặc nhận thưởng tại đây."
-                         : "Sự kiện Đua Top đang diễn ra!\nHãy xem bảng xếp hạng."
-                         ;
-                 if (topRaceEnded) {
+                 TopRaceService.Schedule schedule = TopRaceService.gI().getSchedule();
+                 String message = TopRaceService.gI().describeSchedule(schedule);
+                 if (schedule != null && schedule.canClaim()) {
                      createOtherMenu(player, ConstNpc.BASE_MENU, message,
                              "Top\nSức Mạnh", "Top\nNhiệm Vụ", "Top\nNạp", "Nhận quà\nĐua Top", "Đóng");
                  } else {
@@ -90,8 +88,9 @@ public class Whis extends Npc {
                 case 1 -> nro.models.services.TopRaceService.gI().showTopTask(player);
                 case 2 -> nro.models.services.TopRaceService.gI().showTopNap(player);
                  case 3 -> {
-                     if (nro.models.event.EventManager.isTopRaceEnded()) {
-                         nro.models.services.TopRaceService.gI().claimRewards(player);
+                     TopRaceService.Schedule schedule = TopRaceService.gI().getSchedule();
+                     if (schedule != null && schedule.canClaim()) {
+                         TopRaceService.gI().claimRewards(player);
                      }
                  }
             }

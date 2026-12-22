@@ -97,6 +97,12 @@ public class ShopService {
         }
     }
 
+    /** Giao diện rương phụ dùng chung cho quà sự kiện Chi Chi. */
+    public void openChiChiRewardChest(Player player, List<Item> items, boolean preview, String title) {
+        openShopType4(player, preview ? "ITEMS_CHI_CHI_PREVIEW" : "ITEMS_CHI_CHI_TOP",
+                items, title);
+    }
+
     private Shop getShop(String tagName) throws Exception {
         for (Shop s : Manager.SHOPS) {
             if (s.tagName != null && s.tagName.equals(tagName)) {
@@ -370,6 +376,10 @@ public class ShopService {
     }
 
     private void openShopType4(Player player, String tagName, List<Item> items) {
+        openShopType4(player, tagName, items, null);
+    }
+
+    private void openShopType4(Player player, String tagName, List<Item> items, String rewardLabel) {
         if (items == null) {
             return;
         }
@@ -379,11 +389,12 @@ public class ShopService {
             msg = new Message(-44);
             msg.writer().writeByte(4);
             msg.writer().writeByte(1);
-            msg.writer().writeUTF("Phần\nthưởng");
+            msg.writer().writeUTF("Phần\nthưởng (" + items.size() + ")");
             msg.writer().writeByte(items.size());
             for (Item item : items) {
                 msg.writer().writeShort(item.template.id);
-                msg.writer().writeUTF("|7| LUCKY REWARD");
+                msg.writer().writeUTF(rewardLabel != null
+                        ? "|7| " + rewardLabel : "|7| LUCKY REWARD");
                 msg.writer().writeByte(item.itemOptions.size() + 1);
                 for (Item.ItemOption io : item.itemOptions) {
                     msg.writer().writeByte(io.optionTemplate.id);
@@ -466,6 +477,12 @@ public class ShopService {
         }
         if (tagName.equals("ITEMS_LUCKY_ROUND")) {
             getItemSideBoxLuckyRound(player, player.inventory.itemsBoxCrackBall, type, tempId);
+            return;
+        } else if (tagName.equals("ITEMS_CHI_CHI_PREVIEW")) {
+            Service.gI().sendThongBao(player, "Đây là rương xem thử quà top.");
+            return;
+        } else if (tagName.equals("ITEMS_CHI_CHI_TOP")) {
+            nro.models.services.ChiChiTopService.gI().claimChestItem(player, type, tempId);
             return;
         } else if (tagName.equals("ITEMS_REWARD")) {
             return;

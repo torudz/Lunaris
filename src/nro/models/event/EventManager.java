@@ -12,6 +12,7 @@ import nro.models.event_list.Summer;
 import nro.models.event_list.TopRace;
 import nro.models.event_list.TopUp;
 import nro.models.event_list.TrungThu;
+import nro.models.services.TopRaceService;
 import nro.models.utils.Logger;
 
 import java.sql.Timestamp;
@@ -110,6 +111,9 @@ public class EventManager {
                     continue;
                 }
                 code = code.trim().toUpperCase();
+                if ("TOP_RACE".equals(code)) {
+                    continue;
+                }
                 Timestamp startTs = rs.getTimestamp("start_date");
                 Timestamp endTs = rs.getTimestamp("end_date");
                 boolean timed = startTs != null || endTs != null;
@@ -120,6 +124,12 @@ public class EventManager {
                 if (endTs != null) {
                     EVENT_END_TIME.put(code, endTs.toLocalDateTime());
                 }
+            }
+            TopRaceService.Schedule topRaceSchedule = TopRaceService.gI().getSchedule();
+            if (topRaceSchedule != null && topRaceSchedule.valid()) {
+                EVENT_STATUS.put("TOP_RACE", topRaceSchedule.active());
+                EVENT_TIMED.put("TOP_RACE", true);
+                EVENT_END_TIME.put("TOP_RACE", topRaceSchedule.endAt().toLocalDateTime());
             }
             LUNNAR_NEW_YEAR = EVENT_STATUS.getOrDefault("LUNAR_NEW_YEAR", false);
             INTERNATIONAL_WOMANS_DAY = EVENT_STATUS.getOrDefault("INTERNATIONAL_WOMANS_DAY", false);

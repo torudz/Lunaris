@@ -163,6 +163,8 @@ public class ServerManager {
                      Logger.success("[TOP_RACE] Trạng thái: " + (activeAfter ? "đang diễn ra" : "đã kết thúc") + "\n");
                  }
 
+                 nro.models.services.ChiChiTopService.gI().finalizeDueTops();
+
                  if (shouldUpdateTop()) {
                      updateTop();
                      Manager.resetTopFlags();
