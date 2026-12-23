@@ -108,7 +108,6 @@ public class XeNuocMia extends Npc {
 
             InventoryService.gI().addItemBag(player, itemRandom);
             InventoryService.gI().sendItemBags(player);
-            ChiChiTopService.gI().addScore("NUOC_MIA", player, 1);
 
             Service.gI().sendThongBao(player, "Bạn đã nhận được " + itemRandom.template.name + "!");
         } else {
@@ -149,7 +148,6 @@ public class XeNuocMia extends Npc {
 
             InventoryService.gI().sendItemBags(player);
             Service.gI().sendMoney(player);
-            ChiChiTopService.gI().addScore("NUOC_MIA", player, 10);
 
             Service.gI().sendThongBao(player, rewardMsg.toString());
         } else {

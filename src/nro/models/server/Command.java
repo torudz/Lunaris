@@ -58,8 +58,17 @@ public class Command {
         adminCommands.put("broly", player -> BrolyManager.gI().showListBoss(player));
         adminCommands.put("bosssk", player -> nro.models.boss.Boss_Manager.BossManager.gI().showListEventBoss(player));
         adminCommands.put("phatquatop", player -> {
+            nro.models.services.TopRaceService.Schedule schedule =
+                    nro.models.services.TopRaceService.gI().getSchedule();
+            if (schedule == null || !schedule.canClaim()) {
+                Service.gI().sendThongBao(player,
+                        "Chỉ có thể chốt thưởng Đua Top sau giờ kết thúc và trước hạn nhận quà.");
+                return;
+            }
             int n = nro.models.services.TopRaceService.gI().distributeRewards();
-            Service.gI().sendThongBao(player, "Đã phát " + n + " phần quà Đua Top vào hòm thưởng!");
+            Service.gI().sendThongBao(player, n > 0
+                    ? "Đã phát " + n + " phần quà Đua Top vào hòm thưởng!"
+                    : "Không có phần quà Đua Top mới để phát.");
         });
         adminCommands.put("chichichottop", player -> {
             int n = nro.models.services.ChiChiTopService.gI().finalizeDueTops();

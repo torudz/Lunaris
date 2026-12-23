@@ -18,3 +18,4 @@ Thumbs.db
 .DS_Store
 
 /tools/
+/panel/private/config.php

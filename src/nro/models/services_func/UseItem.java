@@ -1393,8 +1393,6 @@ public class UseItem {
             InventoryService.gI().addItemBag(player, newItem);
             InventoryService.gI().subQuantityItemsBag(player, itemused, 1);
 
-            ChiChiTopService.gI().addScore("KEM_TRAI_CAY", player, 1);
-
             PlayerService.gI().sendInfoHpMpMoney(player);
             InventoryService.gI().sendItemBags(player);
         }
@@ -1435,8 +1433,6 @@ public class UseItem {
 
             InventoryService.gI().addItemBag(player, newItem);
             InventoryService.gI().subQuantityItemsBag(player, itemused, 1);
-
-            ChiChiTopService.gI().addScore("BOX_2025", player, 1);
 
             PlayerService.gI().sendInfoHpMpMoney(player);
             InventoryService.gI().sendItemBags(player);

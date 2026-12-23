@@ -74,8 +74,13 @@ public final class Manager {
     public static byte SECOND_WAIT_LOGIN = 5;
     public static int MAX_PER_IP = 1000;
     public static int MAX_PLAYER = 2000;
-    public static byte RATE_EXP_SERVER = 1;
+    public static volatile byte RATE_EXP_SERVER = 1;
+    public static volatile int RATE_EXP_FIXED_SERVER = 1;
+    public static volatile int RATE_ALL_SERVER = 1;
+    public static volatile int RATE_DROP_SERVER = 1;
+    public static volatile int RATE_GOLD_SERVER = 1;
     public static boolean LOCAL = false;
+    public static boolean AUTO_MAINTENANCE = false;
     public static boolean TEST = false;
     public static boolean DAO_AUTO_UPDATER = false;
     public static MapTemplate[] MAP_TEMPLATES;
@@ -1063,8 +1068,23 @@ public final class Manager {
         if ((value = properties.get("server.expserver")) != null) {
             RATE_EXP_SERVER = Byte.parseByte(String.valueOf(value));
         }
+        if ((value = properties.get("server.expfixed")) != null) {
+            RATE_EXP_FIXED_SERVER = Math.max(1, Integer.parseInt(String.valueOf(value)));
+        }
+        if ((value = properties.get("server.allserver")) != null) {
+            RATE_ALL_SERVER = Math.max(1, Integer.parseInt(String.valueOf(value)));
+        }
+        if ((value = properties.get("server.dropserver")) != null) {
+            RATE_DROP_SERVER = Math.max(1, Integer.parseInt(String.valueOf(value)));
+        }
+        if ((value = properties.get("server.goldserver")) != null) {
+            RATE_GOLD_SERVER = Math.max(1, Integer.parseInt(String.valueOf(value)));
+        }
         if ((value = properties.get("server.local")) != null) {
             LOCAL = String.valueOf(value).toLowerCase().equals("true");
+        }
+        if ((value = properties.get("server.automain")) != null) {
+            AUTO_MAINTENANCE = Boolean.parseBoolean(String.valueOf(value));
         }
         if ((value = properties.get("server.test")) != null) {
             TEST = String.valueOf(value).toLowerCase().equals("true");

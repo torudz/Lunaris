@@ -1914,9 +1914,6 @@ public class NPoint {
             if (this.player.charms.tdTriTue4 > System.currentTimeMillis()) {
                 tiemNang += tn * 4;
             }
-            if (this.player.charms.tdTriTue4 > System.currentTimeMillis()) {
-                tiemNang += tn * 4;
-            }
             if (this.player.timevip > System.currentTimeMillis()) {
                 tiemNang += tn * 3;
             }
@@ -1940,9 +1937,6 @@ public class NPoint {
             }
             if (this.intrinsic != null && this.intrinsic.id == 24) {
                 tiemNang += ((long) tiemNang * this.intrinsic.param1 / 100);
-            }
-            if (this.power >= 60_000_000_000L) {
-                tiemNang -= ((long) tiemNang * 80 / 100);
             }
             if (this.player.isPet) {
                 if (((Pet) this.player).master.itemTime.isUseBuaSanta) {
@@ -1968,7 +1962,8 @@ public class NPoint {
                     tiemNang += ((long) tiemNang * 5 / 100);
                 }
             }
-            tiemNang *= Manager.RATE_EXP_SERVER;
+            tiemNang *= (long) Manager.RATE_EXP_FIXED_SERVER + Manager.RATE_EXP_SERVER
+                    + Manager.RATE_ALL_SERVER - 2;
             tiemNang *= nro.models.event.CayThongNoel.getExpMultiplier();
             // Noel 2026: X2 TNSM khi trang bị vật phẩm chống lạnh (option 106)
             if (EventManager.isEventActive("CHRISTMAS") && this.isKhongLanh) {

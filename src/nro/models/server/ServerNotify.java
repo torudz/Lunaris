@@ -1,5 +1,7 @@
 package nro.models.server;
 
+import nro.models.data.LocalManager;
+import nro.models.data.LocalResultSet;
 import nro.models.player.Player;
 import nro.models.network.Message;
 import nro.models.services.Service;
@@ -78,15 +80,32 @@ public class ServerNotify extends Thread {
     }
 
      public void sendNotifyTab(Player player) {
-        Message msg;
+        List<String[]> notices = new ArrayList<>();
+        LocalResultSet rows = null;
         try {
-            msg = new Message(50);
+            rows = LocalManager.executeQuery("SELECT name, text FROM notify ORDER BY id DESC LIMIT 100");
+            while (rows.next()) {
+                notices.add(new String[]{rows.getString("name"), rows.getString("text")});
+            }
+        } catch (Exception ignored) {
+            for (String cached : Manager.NOTIFY) {
+                String[] parts = cached.split("<>", 2);
+                if (parts.length == 2) {
+                    notices.add(parts);
+                }
+            }
+        } finally {
+            if (rows != null) {
+                rows.dispose();
+            }
+        }
+        try {
+            Message msg = new Message(50);
             msg.writer().writeByte(10);
-            for (int i = 0; i < Manager.NOTIFY.size(); i++) {
-                String[] arr = Manager.NOTIFY.get(i).split("<>");
+            for (short i = 0; i < notices.size(); i++) {
                 msg.writer().writeShort(i);
-                msg.writer().writeUTF(arr[0]);
-                msg.writer().writeUTF(arr[1]);
+                msg.writer().writeUTF(notices.get(i)[0]);
+                msg.writer().writeUTF(notices.get(i)[1]);
             }
             player.sendMessage(msg);
             msg.cleanup();

@@ -181,7 +181,7 @@ public class Shenron_Event {
                         if (player.getSession().player.nPoint.power >= 10_000_000_000L) {
                         IntrinsicService.gI().doinoitai(player);
                           } else {
-                            Service.gI().sendThongBao(player, "10Tỷ Sức Mạnh?");
+                            Service.gI().sendThongBao(player, "10 Tỷ Sức Mạnh?");
                             sendBlackGokuhesShenron();
                             return;
                         }
@@ -228,9 +228,10 @@ public class Shenron_Event {
                     case 4: // Đeo Lưng Kẹo Noel (HSD 15-30 ngày, có cơ hội vĩnh viễn)
                         if (InventoryService.gI().getCountEmptyBag(player) > 0) {
                             Item backNoel = ItemService.gI().createNewItem(NOEL_BACK_ITEM_ID);
-                            backNoel.itemOptions.add(new Item.ItemOption(50, Util.nextInt(10, 18)));
-                            backNoel.itemOptions.add(new Item.ItemOption(77, Util.nextInt(10, 18)));
-                            backNoel.itemOptions.add(new Item.ItemOption(103, Util.nextInt(10, 18)));
+                            backNoel.itemOptions.add(new Item.ItemOption(50, 16));
+                            backNoel.itemOptions.add(new Item.ItemOption(77, 15));
+                            backNoel.itemOptions.add(new Item.ItemOption(103, 15));
+                            backNoel.itemOptions.add(new Item.ItemOption(204, 17));
                             backNoel.itemOptions.add(new Item.ItemOption(30, 0));
                             if (!Util.isTrue(10, 100)) {
                                 backNoel.itemOptions.add(new Item.ItemOption(93, Util.nextInt(15, 30)));

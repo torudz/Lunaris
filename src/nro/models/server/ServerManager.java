@@ -103,6 +103,7 @@ public class ServerManager {
     public void run() {
         try {
             isRunning = true;
+            nro.models.services.PanelMaintenanceService.gI().refreshIfDue();
             activeServerSocket();
 
             // Gửi các nhiệm vụ cập nhật theo từng dịch vụ
@@ -111,8 +112,7 @@ public class ServerManager {
             new Thread(The23rdMartialArtCongressManager.gI(), "Update DHVT23").start();
             new Thread(DeathOrAliveArenaManager.gI(), "Update Võ Đài Sinh Tử").start();
             new Thread(WorldMartialArtsTournamentManager.gI(), "Update WMAT").start();
-            new Thread(AutoMaintenance.gI(), "Update Bảo Trì Tự Động").start();
-            AutoMaintenance.AutoMaintenance = true;
+            AutoMaintenance.AutoMaintenance = Manager.AUTO_MAINTENANCE;
             AutoMaintenance.gI().start();
             new Thread(ShenronEventManager.gI(), "Update Shenron").start();
 
@@ -147,16 +147,25 @@ public class ServerManager {
         topUpdater = Executors.newSingleThreadScheduledExecutor();
          topUpdater.scheduleAtFixedRate(() -> {
              try {
+                 nro.models.services.PanelMaintenanceService.gI().refreshIfDue();
+                 nro.models.services.ServerRateService.gI().refreshIfDue();
+                 nro.models.services.PanelAccountService.gI().processPending();
                  boolean activeBefore = EventManager.isEventActive("TOP_RACE");
                  EventManager.gI().refreshStatus();
                  boolean activeAfter = EventManager.isEventActive("TOP_RACE");
 
                  if (activeAfter) {
                      topRaceFinalized = false;
-                 } else if (EventManager.isTopRaceEnded() && !topRaceFinalized) {
-                     int rewards = nro.models.services.TopRaceService.gI().distributeRewards();
-                     topRaceFinalized = true;
-                     Logger.success("[TOP_RACE] Đã chốt top và tạo " + rewards + " phần thưởng.\n");
+                 } else if (!topRaceFinalized) {
+                     nro.models.services.TopRaceService.Schedule raceSchedule =
+                             nro.models.services.TopRaceService.gI().getSchedule();
+                     if (raceSchedule != null && raceSchedule.canClaim()) {
+                         int rewards = nro.models.services.TopRaceService.gI().distributeRewards();
+                         topRaceFinalized = true;
+                         if (rewards > 0) {
+                             Logger.success("[TOP_RACE] Đã chốt top và tạo " + rewards + " phần thưởng.\n");
+                         }
+                     }
                  }
 
                  if (activeBefore != activeAfter) {

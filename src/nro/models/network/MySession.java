@@ -114,6 +114,11 @@ public class MySession extends Session {
             Service.gI().sendThongBaoOK(this, "Server đang trong thời gian bảo trì, vui lòng quay lại sau");
             return;
         }
+        if (nro.models.services.PanelMaintenanceService.gI().isEnabled()) {
+            Service.gI().sendThongBaoOK(this,
+                    nro.models.services.PanelMaintenanceService.gI().getNotice());
+            return;
+        }
         if (!this.isAdmin && Client.gI().getPlayers().size() >= Manager.MAX_PLAYER) {
             Service.gI().sendThongBaoOK(this, "Máy chủ hiện đang quá tải, "
                     + "cư dân vui lòng di chuyển sang máy chủ khác.");

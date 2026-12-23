@@ -17,6 +17,7 @@ import nro.models.player.Player;
 import nro.models.network.Message;
 import java.io.IOException;
 import nro.models.server.Maintenance;
+import nro.models.server.Manager;
 import nro.models.utils.Util;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -642,11 +643,20 @@ public class Mob {
     }
 
     private boolean rollMobDrop(Player player, double numerator, double denominator) {
+        return rollMobDrop(player, numerator, denominator,
+                (double) Manager.RATE_ALL_SERVER + Manager.RATE_DROP_SERVER - 1);
+    }
+
+    private boolean rollGoldDrop(Player player, double numerator, double denominator) {
+        return rollMobDrop(player, numerator, denominator, Manager.RATE_GOLD_SERVER);
+    }
+
+    private boolean rollMobDrop(Player player, double numerator, double denominator, double serverRate) {
         double luckBonus = player.nPoint != null ? player.nPoint.tlMayMan : 0.0; // option 236
         if (player.setClothes != null && player.setClothes.gohan == 5) {
             luckBonus += 300.0; // Set Gohan 5 món +300% may mắn (option 233/234)
         }
-        double chance = (numerator / denominator) * (1.0 + luckBonus / 100.0);
+        double chance = (numerator / denominator) * (1.0 + luckBonus / 100.0) * serverRate;
         if (player.itemTime != null && player.itemTime.isUseCoBonLa) {
             chance *= 1.15; // Cỏ Bốn Lá +15%
         }
@@ -654,6 +664,11 @@ public class Mob {
     }
 
     private ItemMap createGoldItem(Player player, long baseGold, int x, int yEnd) {
+        Player goldOwner = player.isPet && ((Pet) player).master != null ? ((Pet) player).master : player;
+        int levelGap = Math.max(0, Service.gI().getCurrLevel(goldOwner) - this.level);
+        if (levelGap >= 5) {
+            return new ItemMap(zone, 76, 1, x, yEnd, player.id);
+        }
         long totalPercent = player.nPoint != null ? player.nPoint.tlGold : 0L; // option 100 + 156
         if (player.playerIntrinsic != null && player.playerIntrinsic.intrinsic != null
                 && player.playerIntrinsic.intrinsic.id == 23) {
@@ -666,11 +681,21 @@ public class Mob {
         if (player.itemTime != null && player.itemTime.isUseCoBonLa) {
             finalGold += (finalGold * 15L / 100L);
         }
-        if (finalGold > Integer.MAX_VALUE) {
-            finalGold = Integer.MAX_VALUE;
+        finalGold = Math.min((long) ((double) finalGold * Manager.RATE_ALL_SERVER), Integer.MAX_VALUE);
+        if (finalGold <= 0) {
+            return null;
         }
+        int goldPercent = 100 - levelGap * 20;
+        finalGold = Math.max(1L, finalGold * goldPercent / 100L);
         int itemId = finalGold < 1000 ? 76 : (finalGold < 5000 ? 188 : (finalGold < 10000 ? 189 : 190));
         return new ItemMap(zone, itemId, (int) finalGold, x, yEnd, player.id);
+    }
+
+    private void addGoldItem(List<ItemMap> rewards, Player player, long baseGold, int x, int yEnd) {
+        ItemMap gold = createGoldItem(player, baseGold, x, yEnd);
+        if (gold != null) {
+            rewards.add(gold);
+        }
     }
 
     public List<ItemMap> getItemMobReward(Player player, int x, int yEnd) {
@@ -685,7 +710,7 @@ public class Mob {
         int mapid = player.zone.map.mapId;
         //========================Capsul Kì Bí========================
         if (player.itemTime.isUseMayDo
-                && rollMobDrop(player, 20, 100)
+                && rollMobDrop(player, 12, 100)
                 && this.tempId > 57 && this.tempId < 66) {
             list.add(new ItemMap(zone, 380, 1, x, yEnd, player.id));
         }
@@ -697,21 +722,21 @@ public class Mob {
         if (EventManager.isEventActive("CHRISTMAS") && player.itemEvent != null) {
             player.itemEvent.addNoelMobKill();
             // 7 sao (931): đánh quái sau khi online 30 phút, tối đa 99 viên/ngày
-            if (player.itemEvent.isOnlineOver30Min() && rollMobDrop(player, 5, 100) && player.itemEvent.canUseNoelDaily("NRB_7S", 99)) {
+            if (player.itemEvent.isOnlineOver30Min() && rollMobDrop(player, 1, 100) && player.itemEvent.canUseNoelDaily("NRB_7S", 99)) {
                 ItemMap it = new ItemMap(zone, 931, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(30, 0));
                 it.options.add(new Item.ItemOption(87, 0));
                 list.add(it);
             }
             // 6 sao (930): map Cold (map tuyết), tối đa 10 viên/ngày
-            if (MapService.gI().isMapCold(mapid) && rollMobDrop(player, 3, 100) && player.itemEvent.canUseNoelDaily("NRB_6S", 10)) {
+            if (MapService.gI().isMapCold(mapid) && rollMobDrop(player, 1, 100) && player.itemEvent.canUseNoelDaily("NRB_6S", 10)) {
                 ItemMap it = new ItemMap(zone, 930, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(30, 0));
                 it.options.add(new Item.ItemOption(87, 0));
                 list.add(it);
             }
             // 4 sao (928): tiêu diệt Siêu Quái, tối đa 12 viên/ngày
-            if (this.lvMob >= 1 && rollMobDrop(player, 20, 100) && player.itemEvent.canUseNoelDaily("NRB_4S", 12)) {
+            if (this.lvMob >= 1 && rollMobDrop(player, 5, 100) && player.itemEvent.canUseNoelDaily("NRB_4S", 12)) {
                 ItemMap it = new ItemMap(zone, 928, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(30, 0));
                 it.options.add(new Item.ItemOption(87, 0));
@@ -720,7 +745,7 @@ public class Mob {
             // shortcut: Túi Ngọc Rồng Sao Băng chưa có trong item_template; đổi -1 sang ID thật khi đã thêm item & icon client
             final int tuiNgocRongSaoBangId = -1;
             if (tuiNgocRongSaoBangId > 0 && player.nPoint.power > 2_000_000_000L
-                    && player.itemEvent.noelMobKillsToday > 2000 && rollMobDrop(player, 1, 500)
+                    && player.itemEvent.noelMobKillsToday > 2000 && rollMobDrop(player, 1, 1000)
                     && player.itemEvent.canUseNoelDaily("TUI_NRSB", 2)) {
                 list.add(new ItemMap(zone, tuiNgocRongSaoBangId, 1, x, yEnd, player.id));
             }
@@ -728,15 +753,15 @@ public class Mob {
 
         //========================Map Bang Hội========================
         if (MapService.gI().isMapUpPorata(mapid)) {
-            if (rollMobDrop(player, 10, 100)) {
+            if (rollMobDrop(player, 12, 100)) {
                 ItemMap it = new ItemMap(zone, 933, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(31, 1));
                 list.add(it);
-            } else if (rollMobDrop(player, 5, 100) && player.itemEvent.canDropManhVo(150)) {
+            } else if (rollMobDrop(player, 2, 100) && player.itemEvent.canDropManhVo(150)) {
                 ItemMap it = new ItemMap(zone, 934, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(31, 1));
                 list.add(it);
-            } else if (rollMobDrop(player, 1, 500)) {
+            } else if (rollMobDrop(player, 1, 1000)) {
                 ItemMap it = new ItemMap(zone, 935, 1, x, yEnd, player.id);
                 it.options.add(new Item.ItemOption(31, 1));
                 list.add(it);
@@ -744,16 +769,16 @@ public class Mob {
         }
 
         //======================== Vàng Ngọc ========================
-        if (MapService.gI().isMap3Planets(mapid) && rollMobDrop(player, 25, 100)) {
-            list.add(createGoldItem(player, Util.nextInt(300, 1500), x, yEnd));
-        } else if (MapService.gI().isMapNappa(mapid) && rollMobDrop(player, 25, 100)) {
-            list.add(createGoldItem(player, Util.nextInt(1500, 4000), x, yEnd));
-        } else if (MapService.gI().isMapTuongLai(mapid) && rollMobDrop(player, 25, 100)) {
-            list.add(createGoldItem(player, Util.nextInt(4000, 12000), x, yEnd));
-        } else if (MapService.gI().isMapCold(mapid) && rollMobDrop(player, 25, 100)) {
-            list.add(createGoldItem(player, Util.nextInt(12000, 30000), x, yEnd));
-        } else if (MapService.gI().isMapPhoBan(mapid) && rollMobDrop(player, 20, 100)) {
-            list.add(createGoldItem(player, Util.nextInt(10000, 25000), x, yEnd));
+        if (MapService.gI().isMap3Planets(mapid) && rollGoldDrop(player, 15, 100)) {
+            addGoldItem(list, player, Util.nextInt(300, 1500), x, yEnd);
+        } else if (MapService.gI().isMapNappa(mapid) && rollGoldDrop(player, 15, 100)) {
+            addGoldItem(list, player, Util.nextInt(1500, 4000), x, yEnd);
+        } else if (MapService.gI().isMapTuongLai(mapid) && rollGoldDrop(player, 15, 100)) {
+            addGoldItem(list, player, Util.nextInt(4000, 12000), x, yEnd);
+        } else if (MapService.gI().isMapCold(mapid) && rollGoldDrop(player, 15, 100)) {
+            addGoldItem(list, player, Util.nextInt(12000, 30000), x, yEnd);
+        } else if (MapService.gI().isMapPhoBan(mapid) && rollGoldDrop(player, 12, 100)) {
+            addGoldItem(list, player, Util.nextInt(10000, 25000), x, yEnd);
         }
         if (MapService.gI().AllMap(mapid)) {
             if (player != null) {
@@ -768,17 +793,17 @@ public class Mob {
                 player.event.luotNhanNgocMienPhi = 0;
             }
         }
-        if (rollMobDrop(player, 1, 1000000)) {
+        if (rollMobDrop(player, 1, 15000)) {
             list.add(new ItemMap(zone, 77, 1, x, yEnd, player.id));
         }
-        if (MapService.gI().isMapUpSKH(mapid) && rollMobDrop(player, 1, 9999)) {
+        if (MapService.gI().isMapUpSKH(mapid) && rollMobDrop(player, 1, 3000)) {
             list.add(new ItemMap(zone, 1634, 1, x, yEnd, player.id));
         }
-        if (MapService.gI().isMapRiengTu(mapid) && rollMobDrop(player, 1, 19999)) {
+        if (MapService.gI().isMapRiengTu(mapid) && rollMobDrop(player, 1, 5000)) {
             list.add(new ItemMap(zone, 1634, 1, x, yEnd, player.id));
         }
         if ((MapService.gI().isMapRiengTu(mapid) || MapService.gI().isMapUpSKH(mapid))
-                && rollMobDrop(player, 2, 9999)) {
+                && rollMobDrop(player, 1, 6000)) {
             short itTemp = (short) ItemService.gI().randTempItemKichHoat(player.gender);
             ItemMap it = new ItemMap(zone, itTemp, 1, x, yEnd, player.id);
             List<Item.ItemOption> ops = ItemService.gI().getListOptionItemShop(itTemp);
@@ -796,7 +821,7 @@ public class Mob {
         }
 
         //========================Đồ Sao Khác Vải Thô========================
-        if (MapService.gI().isMapUpSKH(mapid) && Util.isTrue(1, 8000) && rollMobDrop(player, 1, 19999)) {
+        if (MapService.gI().isMapUpSKH(mapid) && rollMobDrop(player, 1, 4000)) {
             short itTemp = (short) ItemService.gI().randTempItemDoSao(player.gender);
             ItemMap it = new ItemMap(zone, itTemp, 1, x, yEnd, player.id);
             List<Item.ItemOption> ops = ItemService.gI().getListOptionItemShop(itTemp);
@@ -812,9 +837,9 @@ public class Mob {
         }
 
         //========================Đồ Sao 3 Map Đầu========================
-        if (MapService.gI().isMapUpSKH(mapid) && rollMobDrop(player, 50, 50000)) {
+        if (MapService.gI().isMapUpSKH(mapid) && rollMobDrop(player, 100, 50000)) {
             int powerReduction = (int) Math.min(player.nPoint.power / 100000, 5) * 20;
-            int finalRate = Math.max(50 - powerReduction, 0);
+            int finalRate = Math.max(50 - powerReduction, 10);
             if (finalRate > 0 && Util.nextInt(100) < finalRate) {
                 short itTemp = (short) ItemService.gI().randDoSao(player.gender);
                 ItemMap it = new ItemMap(zone, itTemp, 1, x, yEnd, player.id);
@@ -836,29 +861,29 @@ public class Mob {
             if (player.isPet) {
                 player = ((Pet) player).master;
             }
-            if (rollMobDrop(player, 1, 50000)) {
+            if (rollMobDrop(player, 1, 10000)) {
                 ItemMap it = ItemService.gI().randDoTL(this.zone, 1, x, yEnd, player.id);
                 list.add(it);
             }
         }
-        if (player.setClothes.checkSetGod() && rollMobDrop(player, 3, 333)) {
+        if (player.setClothes.checkSetGod() && rollMobDrop(player, 1, 80)) {
             list.add(new ItemMap(zone, Util.nextInt(663, 667), 1, x, yEnd, player.id));
         }
 
-        if (MapService.gI().isMapCold(mapid) && rollMobDrop(player, 20, 100)) {
+        if (MapService.gI().isMapCold(mapid) && rollMobDrop(player, 5, 100)) {
             int rand = Util.nextInt(0, 4);
             ItemMap it = new ItemMap(zone, 220 + rand, 1, x, yEnd, player.id);
             it.options.add(new Item.ItemOption(71 - rand, 0));
             list.add(it);
         }
 
-        if (MapService.gI().isMapDoanhTrai(mapid) && rollMobDrop(player, 10, 100)) {
+        if (MapService.gI().isMapDoanhTrai(mapid) && rollMobDrop(player, 2, 100)) {
             ItemMap it = new ItemMap(zone, 225, 1, x, yEnd, player.id);
             it.options.add(new Item.ItemOption(74, 0));
             list.add(it);
         }
 
-        if (MapService.gI().isMap3Planets(mapid) && rollMobDrop(player, 10, 100)) {
+        if (MapService.gI().isMap3Planets(mapid) && rollMobDrop(player, 2, 100)) {
             ItemMap it = new ItemMap(zone, 225, 1, x, yEnd, player.id);
             it.options.add(new Item.ItemOption(74, 0));
             list.add(it);
@@ -866,29 +891,29 @@ public class Mob {
 
         if (MapService.gI().isMap3Planets(mapid) || MapService.gI().isMapNappa(mapid)
                 || MapService.gI().isMapTuongLai(mapid) || MapService.gI().isMapCold(mapid)) {
-            if (rollMobDrop(player, 10, 70) || (player.isActive() && rollMobDrop(player, 1, 100))) {
+            if (rollMobDrop(player, 2, 70) || (player.isActive() && rollMobDrop(player, 1, 300))) {
                 list.add(new ItemMap(zone, 19 + Util.nextInt(0, 1), 1, x, yEnd, player.id));
             }
         }
         if (player.setClothes.checkSetDes() && MapService.gI().isMapNgucTu(mapid)) {
-            if ((player.isActive() && rollMobDrop(player, 2, 555)) || rollMobDrop(player, 10, 100)) {
+            if ((player.isActive() && rollMobDrop(player, 1, 1000)) || rollMobDrop(player, 10, 100)) {
                 list.add(new ItemMap(zone, Util.nextInt(1066, 1070), 1, x, yEnd, player.id));
             }
         }
         if (MapService.gI().isMapNgucTu(mapid)
-                && (rollMobDrop(player, 10, 100) || (player.isActive() && player.setClothes.checkSetDes() && rollMobDrop(player, 20, 100)))) {
+                && (rollMobDrop(player, 10, 100) || (player.isActive() && player.setClothes.checkSetDes() && rollMobDrop(player, 5, 100)))) {
             list.add(new ItemMap(zone, 1229, 1, x, yEnd, player.id));
         }
 
-        if (MapService.gI().isMapNguHanhSon(mapid) && rollMobDrop(player, 10, 100)) {
+        if (MapService.gI().isMapNguHanhSon(mapid) && rollMobDrop(player, 2, 100)) {
             list.add(new ItemMap(zone, Util.nextInt(541, 542), 1, x, yEnd, player.id));
         }
 
-        if (this.zone.map.mapId >= 0 && rollMobDrop(player, 1, 100)) { // nro
-            list.add(new ItemMap(zone, Util.nextInt(17, 20), 1, x, this.location.y, player.id));
+        if (this.zone.map.mapId >= 0 && rollMobDrop(player, 1, 300)) { // nro
+            list.add(new ItemMap(zone, Util.nextInt(19, 20), 1, x, this.location.y, player.id));
         }
 
-        if (this.zone.map.mapId >= 0 && hasEquippedOption(player, 110) && rollMobDrop(player, 10, 100)) {
+        if (this.zone.map.mapId >= 0 && hasEquippedOption(player, 110) && rollMobDrop(player, 1, 40)) {
             list.add(new ItemMap(Util.spl(zone, Util.nextInt(441, 447), 1, x, this.location.y, player.id)));
         }
 
@@ -896,11 +921,20 @@ public class Mob {
     }
 
     private boolean hasEquippedOption(Player player, int optionId) {
-        Player owner = player != null && player.isPet ? ((Pet) player).master : player;
-        if (owner == null || owner.inventory == null || owner.inventory.itemsBody == null) {
+        if (player == null) {
             return false;
         }
-        for (Item item : owner.inventory.itemsBody) {
+        Player owner = player.isPet ? ((Pet) player).master : player;
+        return hasOptionOnBody(player, optionId)
+                || (owner != player && hasOptionOnBody(owner, optionId))
+                || (owner != null && hasOptionOnBody(owner.pet, optionId));
+    }
+
+    private boolean hasOptionOnBody(Player player, int optionId) {
+        if (player == null || player.inventory == null || player.inventory.itemsBody == null) {
+            return false;
+        }
+        for (Item item : player.inventory.itemsBody) {
             if (item != null && item.isNotNullItem() && item.itemOptions != null
                     && item.itemOptions.stream().anyMatch(option -> option != null
                     && option.optionTemplate != null && option.optionTemplate.id == optionId)) {

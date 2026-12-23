@@ -37,10 +37,11 @@ public class PlayerDAO {
     public static boolean createNewPlayer(int userId, String name, byte gender, int hair) {
         try {
             JSONArray dataArray = new JSONArray();
-            int greenGem = (Manager.TEST) ? 1000000000 : 10000;
+            int greenGem = (Manager.TEST) ? 1000000000 : 0;
+            int gem = (Manager.TEST) ? 1000000000 : 20;
             dataArray.add(2000); //vàng
             dataArray.add(greenGem); //ngọc xanh
-            dataArray.add(0); //hồng ngọc
+            dataArray.add(gem); //hồng ngọc
             dataArray.add(0); //point
             dataArray.add(0); //event
             String inventory = dataArray.toJSONString();
@@ -126,17 +127,8 @@ public class PlayerDAO {
             dataArray.clear();
 
             for (int i = 0; i < 30; i++) {
-                if (i == 0) { //thỏi vàng
-                    opt.add(2); //id option
-                    opt.add(8); //param option
-                    item.add(63); //id item
-                    item.add(10); //số lượng
-                    options.add(opt.toJSONString());
-                    opt.clear();
-                } else {
-                    item.add(-1); //id item
-                    item.add(0); //số lượng
-                }
+                item.add(-1); //id item
+                item.add(0); //số lượng
                 item.add(options.toJSONString()); //full option item
                 item.add(System.currentTimeMillis()); //thời gian item được tạo
                 dataArray.add(item.toJSONString());

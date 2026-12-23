@@ -141,8 +141,7 @@ import nro.models.task.TaskMain;
          }
          String labels = getLoginRankLabels().get(player.id);
          if (labels != null) {
-             Service.gI().sendThongBaoAllPlayer(labels + " " + player.name
-                     + " vừa đăng nhập vào server");
+             ChatGlobalService.gI().chatVip(player, labels + " vừa đăng nhập vào server");
          }
      }
 
@@ -387,8 +386,6 @@ import nro.models.task.TaskMain;
      public synchronized int distributeRewards() {
          Schedule schedule = getSchedule();
          if (schedule == null || !schedule.canClaim()) {
-             Logger.log(TopRaceService.class.getSimpleName()
-                     + ": chỉ chốt thưởng từ lúc kết thúc đến trước hạn nhận quà.\n");
              return 0;
          }
          int inserted = 0;

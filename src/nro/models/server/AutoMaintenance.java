@@ -1,6 +1,7 @@
 package nro.models.server;
 
 import java.time.LocalTime;
+import nro.models.services.PanelMaintenanceService;
 import nro.models.services.Service;
 import nro.models.utils.Logger;
 
@@ -12,13 +13,12 @@ import nro.models.utils.Logger;
 
 public class AutoMaintenance extends Thread {
 
-    public static boolean AutoMaintenance = false;
+    public static volatile boolean AutoMaintenance = false;
     public static final int hours = 4;
     public static final int mins = 30;
     private static AutoMaintenance instance;
     public static boolean isRunning;
     private long lastAnnouncementTime = 0;
-    private boolean hasResetAfterMaintenance = false;
 
     public static AutoMaintenance gI() {
         if (instance == null) {
@@ -34,7 +34,7 @@ public class AutoMaintenance extends Thread {
 
         while (true) {
             try {
-                if (AutoMaintenance) {
+                if (AutoMaintenance && !PanelMaintenanceService.gI().isEnabled()) {
                     LocalTime currentTime = LocalTime.now();
                     LocalTime maintenanceTime = LocalTime.of(hours, mins);
                     LocalTime maintenanceEndTime = maintenanceTime.plusMinutes(5);
@@ -43,7 +43,6 @@ public class AutoMaintenance extends Thread {
                     if (!hasAnnounced && currentTime.isAfter(maintenanceTime.minusSeconds(1)) && currentTime.isBefore(maintenanceEndTime)) {
                         announceStartTime = System.currentTimeMillis();
                         hasAnnounced = true;
-                        hasResetAfterMaintenance = false; // Reset lại flag reset khi bắt đầu lại
                         Logger.log(Logger.PURPLE, "Bắt đầu đếm ngược bảo trì (5 phút)");
                     }
 
@@ -57,7 +56,7 @@ public class AutoMaintenance extends Thread {
                         long minutesLeft = remainingSeconds / 60;
                         long secondsLeft = remainingSeconds % 60;
 
-                        if (lastAnnouncementTime == 0 || System.currentTimeMillis() - lastAnnouncementTime >= 15_000) {
+                        if (lastAnnouncementTime == 0 || System.currentTimeMillis() - lastAnnouncementTime >= 60_000) {
                             Service.gI().sendThongBaoAllPlayer(
                                     String.format("Máy chủ sẽ bảo trì trong %d phút %d giây nữa. Vui lòng thoát game để tránh mất dữ liệu.",
                                             minutesLeft, secondsLeft));
@@ -70,19 +69,15 @@ public class AutoMaintenance extends Thread {
                                 Logger.log(Logger.PURPLE, "Đang tiến hành quá trình bảo trì tự động...");
                                 Maintenance.gI().startCountdown();
                                 isRunning = true;
-                                AutoMaintenance = false;
                             }
+                            AutoMaintenance = false;
                         }
                     }
 
-                    // Reset sau bảo trì - CHẶN LOG SPAM
-                    if (currentTime.isAfter(maintenanceEndTime) && !hasResetAfterMaintenance) {
-                        hasAnnounced = false;
-                        lastAnnouncementTime = 0;
-                        isRunning = false;
-                        hasResetAfterMaintenance = true; // Đánh dấu đã reset
-                        Logger.log(Logger.PURPLE, "Reset AutoMaintenance sau thời gian bảo trì.\n");
-                    }
+                } else if (hasAnnounced) {
+                    hasAnnounced = false;
+                    announceStartTime = 0L;
+                    lastAnnouncementTime = 0L;
                 }
 
                 Thread.sleep(1000); // Check mỗi giây

@@ -175,7 +175,7 @@ public class ChiChiTopService {
 
     /** Cộng điểm theo ID; mỗi top/người chơi có một số điểm độc lập. */
     public boolean addScore(int topId, Player player, int amount) {
-        if (player == null || amount <= 0) {
+        if (player == null || player.isAdmin() || amount <= 0) {
             return false;
         }
         try {
@@ -185,10 +185,12 @@ public class ChiChiTopService {
                     + "AND finalized_at IS NULL AND snapshot_at IS NULL "
                     + "AND start_at IS NOT NULL AND start_at <= NOW() "
                     + "AND end_at > NOW() AND claim_until > end_at "
+                    + "AND EXISTS (SELECT 1 FROM player p JOIN account a ON a.id = p.account_id "
+                    + "WHERE p.id = ? AND a.is_admin = 0 AND a.admin = 0 AND a.ban = 0) "
                     + "AND NOT EXISTS (SELECT 1 FROM top_race_schedule r "
                     + "WHERE r.id = 1 AND r.start_at <= NOW() AND r.end_at > NOW()) "
                     + "ON DUPLICATE KEY UPDATE score = score + VALUES(score)",
-                    player.id, amount, topId) > 0;
+                    player.id, amount, topId, player.id) > 0;
         } catch (Exception e) {
             Logger.logException(ChiChiTopService.class, e);
             return false;
@@ -197,7 +199,7 @@ public class ChiChiTopService {
 
     /** Cộng điểm theo mã top, tiện dùng trong mã xử lý hoạt động sự kiện. */
     public boolean addScore(String topKey, Player player, int amount) {
-        if (player == null || amount <= 0) {
+        if (player == null || player.isAdmin() || amount <= 0) {
             return false;
         }
         try {
@@ -207,10 +209,12 @@ public class ChiChiTopService {
                     + "AND finalized_at IS NULL AND snapshot_at IS NULL "
                     + "AND start_at IS NOT NULL AND start_at <= NOW() "
                     + "AND end_at > NOW() AND claim_until > end_at "
+                    + "AND EXISTS (SELECT 1 FROM player p JOIN account a ON a.id = p.account_id "
+                    + "WHERE p.id = ? AND a.is_admin = 0 AND a.admin = 0 AND a.ban = 0) "
                     + "AND NOT EXISTS (SELECT 1 FROM top_race_schedule r "
                     + "WHERE r.id = 1 AND r.start_at <= NOW() AND r.end_at > NOW()) "
                     + "ON DUPLICATE KEY UPDATE score = score + VALUES(score)",
-                    player.id, amount, topKey) > 0;
+                    player.id, amount, topKey, player.id) > 0;
         } catch (Exception e) {
             Logger.logException(ChiChiTopService.class, e);
             return false;
@@ -226,11 +230,15 @@ public class ChiChiTopService {
         LocalResultSet rs = null;
         try {
             rs = top.snapshotted()
-                    ? LocalManager.executeQuery("SELECT player_id AS id, score FROM chi_chi_top_result "
-                            + "WHERE top_id = ? ORDER BY rank_pos", top.id())
-                    : LocalManager.executeQuery("SELECT player_id AS id, score FROM chi_chi_top_score "
-                            + "WHERE top_id = ? AND score > 0 "
-                            + "ORDER BY score DESC, player_id ASC LIMIT " + TOP_LIMIT, top.id());
+                    ? LocalManager.executeQuery("SELECT r.player_id AS id, r.score FROM chi_chi_top_result r "
+                            + "JOIN player p ON p.id = r.player_id JOIN account a ON a.id = p.account_id "
+                            + "WHERE r.top_id = ? AND a.is_admin = 0 AND a.admin = 0 AND a.ban = 0 "
+                            + "ORDER BY r.rank_pos LIMIT " + TOP_LIMIT, top.id())
+                    : LocalManager.executeQuery("SELECT r.player_id AS id, r.score FROM chi_chi_top_score r "
+                            + "JOIN player p ON p.id = r.player_id JOIN account a ON a.id = p.account_id "
+                            + "WHERE r.top_id = ? AND r.score > 0 "
+                            + "AND a.is_admin = 0 AND a.admin = 0 AND a.ban = 0 "
+                            + "ORDER BY r.score DESC, r.player_id ASC LIMIT " + TOP_LIMIT, top.id());
             while (rs.next()) {
                 int points = rs.getInt("score");
                 String score = points + " điểm";
